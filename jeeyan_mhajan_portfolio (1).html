@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jeeyan Mhajan — AI × Finance</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #faf9f6;
+  --bg2: #f3f1ec;
+  --ink: #1a1814;
+  --ink2: #5c5650;
+  --ink3: #9c9388;
+  --rule: #e4dfd6;
+  --card: #ffffff;
+  --accent: #c03b1b;
+  --accent-light: #f9ece8;
+  --green: #1e5c3a;
+  --green-light: #e8f2ec;
+  --serif: 'DM Serif Display', Georgia, serif;
+  --sans: 'DM Sans', system-ui, sans-serif;
+  --nav-h: 64px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; font-size: 16px; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: 1.6;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-decoration: none; }
+::selection { background: var(--accent); color: #fff; }
+
+/* ── NAV ─────────────────────────────────────────── */
+nav {
+  position: sticky; top: 0; z-index: 200;
+  height: var(--nav-h);
+  background: rgba(250,249,246,0.94);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--rule);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 48px;
+}
+.nav-name {
+  font-family: var(--serif);
+  font-size: 1.125rem;
+  font-style: italic;
+  letter-spacing: -0.01em;
+}
+.nav-links {
+  display: flex; gap: 36px;
+}
+.nav-links a {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ink3);
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: color 0.2s;
+  position: relative;
+  padding-bottom: 2px;
+}
+.nav-links a::after {
+  content: '';
+  position: absolute;
+  bottom: -2px; left: 0; right: 0;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transition: transform 0.2s;
+  transform-origin: left;
+}
+.nav-links a:hover, .nav-links a.active { color: var(--ink); }
+.nav-links a:hover::after, .nav-links a.active::after { transform: scaleX(1); }
+
+.nav-cta {
+  font-family: var(--sans);
+  font-size: 0.875rem;
+  font-weight: 500;
+  background: var(--accent);
+  color: #fff;
+  padding: 9px 22px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.15s;
+}
+.nav-cta:hover { background: #a83016; transform: translateY(-1px); }
+
+/* Mobile hamburger */
+.hamburger {
+  display: none;
+  flex-direction: column;
+  gap: 5px;
+  cursor: pointer;
+  padding: 4px;
+  background: none;
+  border: none;
+}
+.hamburger span {
+  display: block; width: 22px; height: 2px;
+  background: var(--ink);
+  transition: all 0.3s;
+  border-radius: 1px;
+}
+.hamburger.open span:nth-child(1) { transform: rotate(45deg) translate(5px, 5px); }
+.hamburger.open span:nth-child(2) { opacity: 0; }
+.hamburger.open span:nth-child(3) { transform: rotate(-45deg) translate(5px, -5px); }
+
+.mobile-menu {
+  display: none;
+  position: fixed;
+  inset: var(--nav-h) 0 0 0;
+  background: var(--bg);
+  z-index: 190;
+  padding: 40px 32px;
+  flex-direction: column;
+  gap: 24px;
+}
+.mobile-menu.open { display: flex; }
+.mobile-menu a {
+  font-family: var(--serif);
+  font-size: 2rem;
+  font-style: italic;
+  color: var(--ink);
+  cursor: pointer;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 20px;
+}
+
+/* ── HERO ────────────────────────────────────────── */
+.hero {
+  min-height: calc(100vh - var(--nav-h));
+  display: flex; align-items: center;
+  padding: 80px 48px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+.hero-inner { width: 100%; }
+
+.hero-tag {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--green);
+  letter-spacing: 0.04em;
+  background: var(--green-light);
+  border: 1px solid #b4d9c3;
+  padding: 6px 14px;
+  border-radius: 999px;
+  margin-bottom: 36px;
+}
+.dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  animation: blink 2s ease infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.25} }
+
+.hero h1 {
+  font-family: var(--serif);
+  font-size: clamp(44px, 6.5vw, 84px);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  margin-bottom: 24px;
+}
+.hero h1 em { font-style: italic; color: var(--accent); }
+.hero-sub {
+  font-size: 1rem;
+  color: var(--ink3);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  margin-bottom: 48px;
+}
+.hero-body {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 64px;
+  align-items: start;
+}
+.hero-left p {
+  font-size: 1.0625rem;
+  color: var(--ink2);
+  line-height: 1.85;
+  max-width: 480px;
+  margin-bottom: 32px;
+  font-weight: 300;
+}
+.hero-actions { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+
+.btn-solid {
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  background: var(--ink);
+  color: var(--bg);
+  padding: 12px 26px;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.15s;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-solid:hover { background: var(--accent); transform: translateY(-1px); }
+
+.btn-ghost {
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--ink2);
+  padding: 12px 26px;
+  border-radius: 6px;
+  border: 1.5px solid var(--rule);
+  background: none;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+.btn-ghost:hover { border-color: var(--ink); color: var(--ink); }
+
+/* ── SKILLS WIDGET ───────────────────────────────── */
+.skill-widget {
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--card);
+  overflow: hidden;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+}
+.skill-widget-header {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--rule);
+  display: flex; justify-content: space-between;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--ink3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: var(--bg2);
+}
+.skill-row {
+  display: grid;
+  grid-template-columns: 48px 1fr 64px;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 20px;
+  border-bottom: 1px solid var(--rule);
+  cursor: default;
+  transition: background 0.15s;
+}
+.skill-row:last-child { border-bottom: none; }
+.skill-row:hover { background: var(--bg2); }
+.skill-cat {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--ink3);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.skill-name {
+  font-size: 0.875rem;
+  color: var(--ink);
+  font-weight: 400;
+}
+.skill-bar-wrap {
+  height: 4px;
+  background: var(--rule);
+  border-radius: 2px;
+}
+.skill-bar {
+  height: 4px;
+  background: var(--ink);
+  border-radius: 2px;
+  transition: width 1s cubic-bezier(0.25,1,0.5,1);
+}
+.skill-row:hover .skill-bar { background: var(--accent); }
+
+.skill-xp-tip {
+  display: none;
+  position: absolute;
+  right: 0; top: 50%;
+  transform: translateY(-50%);
+}
+
+/* ── SECTIONS ────────────────────────────────────── */
+section {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 96px 48px;
+}
+.section-divider {
+  border: none;
+  border-top: 1px solid var(--rule);
+  margin: 0 48px;
+  max-width: 1004px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.sec-label {
+  display: flex; align-items: center; gap: 14px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink3);
+  margin-bottom: 48px;
+}
+.sec-label::after {
+  content: '';
+  flex: 1; height: 1px;
+  background: var(--rule);
+}
+
+/* ── ABOUT FEATURES ──────────────────────────────── */
+.features-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.feature {
+  background: var(--card);
+  padding: 36px 32px;
+  transition: background 0.2s;
+}
+.feature:hover { background: var(--bg2); }
+.feature-num {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--accent);
+  letter-spacing: 0.1em;
+  margin-bottom: 14px;
+}
+.feature-title {
+  font-family: var(--serif);
+  font-size: 1.375rem;
+  font-weight: 400;
+  line-height: 1.2;
+  margin-bottom: 12px;
+}
+.feature-body {
+  font-size: 0.9375rem;
+  color: var(--ink2);
+  line-height: 1.85;
+  font-weight: 300;
+}
+
+/* ── PROJECTS ────────────────────────────────────── */
+.proj-shell {
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--card);
+  box-shadow: 0 2px 16px rgba(0,0,0,0.04);
+}
+.proj-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--rule);
+  background: var(--bg2);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.proj-tabs::-webkit-scrollbar { display: none; }
+.proj-tab {
+  padding: 14px 22px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ink3);
+  cursor: pointer;
+  border-right: 1px solid var(--rule);
+  white-space: nowrap;
+  transition: all 0.2s;
+  flex-shrink: 0;
+  display: flex; align-items: center; gap: 8px;
+}
+.proj-tab.active {
+  background: var(--card);
+  color: var(--ink);
+  border-bottom: 3px solid var(--accent);
+  margin-bottom: -1px;
+}
+.proj-tab:hover:not(.active) { color: var(--ink); background: rgba(0,0,0,0.02); }
+.proj-tab-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+.proj-content { display: none; padding: 48px; }
+.proj-content.active { display: grid; grid-template-columns: 1fr 240px; gap: 56px; }
+
+.proj-headline {
+  font-family: var(--serif);
+  font-size: 1.625rem;
+  font-weight: 400;
+  line-height: 1.25;
+  margin-bottom: 16px;
+}
+.proj-blurb {
+  font-size: 1rem;
+  color: var(--ink2);
+  line-height: 1.85;
+  margin-bottom: 20px;
+  font-weight: 300;
+}
+.proj-impact {
+  font-size: 0.9375rem;
+  color: var(--green);
+  border-left: 3px solid var(--green);
+  padding-left: 14px;
+  margin-bottom: 24px;
+  line-height: 1.9;
+  background: var(--green-light);
+  padding: 12px 16px;
+  border-radius: 0 6px 6px 0;
+}
+.proj-stack { display: flex; flex-wrap: wrap; gap: 6px; }
+.ptag {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  padding: 5px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  color: var(--ink2);
+  background: var(--bg2);
+}
+
+.proj-sidebar { display: flex; flex-direction: column; gap: 12px; }
+.proj-stat {
+  padding: 20px;
+  background: var(--bg2);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+}
+.proj-stat-val {
+  font-family: var(--serif);
+  font-size: 2rem;
+  line-height: 1;
+  margin-bottom: 6px;
+  color: var(--ink);
+}
+.proj-stat-key {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink3);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ── TIMELINE ────────────────────────────────────── */
+.timeline { position: relative; }
+.tl-track {
+  position: absolute;
+  left: 96px; top: 8px; bottom: 8px;
+  width: 1px;
+  background: var(--rule);
+}
+.tl-item {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  padding-bottom: 32px;
+  position: relative;
+  cursor: pointer;
+}
+.tl-item:last-child { padding-bottom: 0; }
+.tl-year {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ink3);
+  padding-top: 4px;
+}
+.tl-dot {
+  position: absolute;
+  left: 89px; top: 6px;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 2px solid var(--rule);
+  transition: border-color 0.2s, background 0.2s;
+}
+.tl-item:hover .tl-dot, .tl-item.open .tl-dot {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.tl-body { padding-left: 32px; }
+.tl-role {
+  font-family: var(--serif);
+  font-size: 1.125rem;
+  font-weight: 400;
+  margin-bottom: 3px;
+  line-height: 1.3;
+}
+.tl-place {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--green);
+}
+.tl-expand-hint {
+  font-size: 0.75rem;
+  color: var(--ink3);
+  margin-top: 2px;
+  display: flex; align-items: center; gap: 4px;
+}
+.tl-chevron {
+  transition: transform 0.3s;
+  display: inline-block;
+}
+.tl-item.open .tl-chevron { transform: rotate(180deg); }
+.tl-desc {
+  font-size: 0.9375rem;
+  color: var(--ink2);
+  line-height: 1.85;
+  font-weight: 300;
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.4s ease, opacity 0.3s, margin-top 0.3s;
+  opacity: 0;
+  margin-top: 0;
+}
+.tl-item.open .tl-desc {
+  max-height: 160px;
+  opacity: 1;
+  margin-top: 10px;
+}
+
+/* ── CONTACT ─────────────────────────────────────── */
+.contact-wrap {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 72px;
+  align-items: start;
+}
+.contact-left h2 {
+  font-family: var(--serif);
+  font-size: 2.25rem;
+  font-weight: 400;
+  line-height: 1.2;
+  margin-bottom: 16px;
+}
+.contact-left p {
+  font-size: 1rem;
+  color: var(--ink2);
+  line-height: 1.85;
+  margin-bottom: 28px;
+  font-weight: 300;
+}
+.contact-links { display: flex; flex-direction: column; gap: 8px; }
+.contact-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  font-size: 0.9375rem;
+  font-weight: 400;
+  color: var(--ink2);
+  background: var(--card);
+  transition: border-color 0.2s, color 0.2s, background 0.2s, transform 0.15s;
+}
+.contact-link:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+  background: var(--bg2);
+  transform: translateX(3px);
+}
+.contact-link-icon { font-size: 1rem; }
+
+.contact-form { display: flex; flex-direction: column; gap: 12px; }
+.cf-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.cf-input {
+  width: 100%;
+  padding: 13px 16px;
+  font-size: 0.9375rem;
+  font-family: var(--sans);
+  font-weight: 300;
+  border: 1.5px solid var(--rule);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.cf-input:focus {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px rgba(26,24,20,0.06);
+}
+.cf-input::placeholder { color: var(--ink3); }
+textarea.cf-input { resize: vertical; min-height: 120px; line-height: 1.7; }
+.cf-btn {
+  width: 100%;
+  padding: 14px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.15s;
+}
+.cf-btn:hover { background: #a83016; transform: translateY(-1px); }
+.cf-success {
+  text-align: center;
+  font-size: 0.9375rem;
+  color: var(--green);
+  font-weight: 500;
+  padding: 16px;
+  background: var(--green-light);
+  border-radius: 8px;
+  display: none;
+}
+
+/* ── FOOTER ──────────────────────────────────────── */
+footer {
+  border-top: 1px solid var(--rule);
+  padding: 24px 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+footer span {
+  font-size: 0.875rem;
+  color: var(--ink3);
+  font-weight: 400;
+}
+.footer-back {
+  font-size: 0.875rem;
+  color: var(--ink3);
+  cursor: pointer;
+  transition: color 0.2s;
+  display: flex; align-items: center; gap: 6px;
+}
+.footer-back:hover { color: var(--ink); }
+
+/* ── SCROLL REVEAL ───────────────────────────────── */
+.reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.65s ease, transform 0.65s ease;
+}
+.reveal.in { opacity: 1; transform: translateY(0); }
+
+/* ── BACK TO TOP ─────────────────────────────────── */
+.back-top {
+  position: fixed;
+  bottom: 28px; right: 28px;
+  width: 44px; height: 44px;
+  background: var(--ink);
+  color: var(--bg);
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.125rem;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.3s, transform 0.3s, background 0.2s;
+  z-index: 100;
+}
+.back-top.visible { opacity: 1; transform: translateY(0); }
+.back-top:hover { background: var(--accent); }
+
+/* ── RESPONSIVE ──────────────────────────────────── */
+@media (max-width: 860px) {
+  nav { padding: 0 24px; }
+  .nav-links, .nav-cta { display: none; }
+  .hamburger { display: flex; }
+  .hero, section { padding: 64px 24px; }
+  .hero-body { grid-template-columns: 1fr; gap: 40px; }
+  .features-grid { grid-template-columns: 1fr; }
+  .proj-content.active { grid-template-columns: 1fr; }
+  .proj-sidebar { flex-direction: row; }
+  .proj-stat { flex: 1; }
+  .contact-wrap { grid-template-columns: 1fr; gap: 48px; }
+  .cf-row { grid-template-columns: 1fr; }
+  footer { padding: 20px 24px; flex-direction: column; gap: 8px; text-align: center; }
+  .tl-track { left: 72px; }
+  .tl-item { grid-template-columns: 72px 1fr; }
+  .tl-dot { left: 65px; }
+  .section-divider { margin: 0 24px; }
+  .proj-content { padding: 28px; }
+}
+
+@media (max-width: 500px) {
+  .hero h1 { font-size: 2.75rem; }
+  .proj-sidebar { flex-direction: column; }
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="nav-name">Jeeyan Mhajan</span>
+  <div class="nav-links">
+    <a onclick="goTo('about')">About</a>
+    <a onclick="goTo('work')">Work</a>
+    <a onclick="goTo('exp')">Experience</a>
+    <a onclick="goTo('contact')">Contact</a>
+  </div>
+  <button class="nav-cta" onclick="goTo('contact')">Let's talk →</button>
+  <button class="hamburger" id="hamburger" onclick="toggleMenu()" aria-label="Menu">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+
+<div class="mobile-menu" id="mobile-menu">
+  <a onclick="goTo('about');closeMenu()">About</a>
+  <a onclick="goTo('work');closeMenu()">Work</a>
+  <a onclick="goTo('exp');closeMenu()">Experience</a>
+  <a onclick="goTo('contact');closeMenu()">Contact</a>
+</div>
+
+<!-- HERO -->
+<div class="hero" id="top">
+  <div class="hero-inner reveal in">
+    <div class="hero-tag">
+      <span class="dot"></span> Open to Summer 2026 Internships
+    </div>
+    <h1>
+      AI meets finance.<br>
+      <em>Both, on purpose.</em>
+    </h1>
+    <p class="hero-sub">CS &amp; Business · NJIT · Founder · Researcher</p>
+    <div class="hero-body">
+      <div class="hero-left">
+        <p>I build ML systems that make real decisions — risk models, compliance tools, stock predictors — and I understand the business context they operate in. Currently co-founding Affinity, a privacy-first AI company, while doing undergrad research at NJIT's Ying Wu College of Computing.</p>
+        <div class="hero-actions">
+          <button class="btn-solid" onclick="goTo('work')">See my work →</button>
+          <button class="btn-ghost" onclick="goTo('contact')">Let's talk</button>
+        </div>
+      </div>
+      <div class="skill-widget">
+        <div class="skill-widget-header">
+          <span>Skills</span>
+          <span>Proficiency</span>
+        </div>
+        <div id="skill-ticker"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<hr class="section-divider">
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="sec-label">What I bring</div>
+  <div class="features-grid reveal">
+    <div class="feature">
+      <div class="feature-num">01</div>
+      <div class="feature-title">ML that ships</div>
+      <div class="feature-body">I don't just run notebooks — I've deployed models into real workflows. A zoning compliance analyzer that cuts review time by 40%, a traffic forecaster that beat baseline by 12–15%, and an on-premise AI system with federated learning.</div>
+    </div>
+    <div class="feature">
+      <div class="feature-num">02</div>
+      <div class="feature-title">Finance fluency</div>
+      <div class="feature-body">A year in private equity taught me to read a business the same way I read a dataset. Valuation models that uncovered $1M in revenue potential and due diligence memos used in live deals.</div>
+    </div>
+    <div class="feature">
+      <div class="feature-num">03</div>
+      <div class="feature-title">Full-stack range</div>
+      <div class="feature-body">Python ML pipelines to SwiftUI iOS apps to React frontends — I follow a problem wherever it needs to go technically. I care about the end user as much as the algorithm underneath.</div>
+    </div>
+    <div class="feature">
+      <div class="feature-num">04</div>
+      <div class="feature-title">Builder mindset</div>
+      <div class="feature-body">Co-founded a company before graduating. Affinity Gaia is an on-premise AI product built around data sovereignty. I understand what it takes to turn a technical idea into something people actually rely on.</div>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- WORK -->
+<section id="work">
+  <div class="sec-label">Selected work</div>
+  <div class="proj-shell reveal">
+    <div class="proj-tabs" id="proj-tabs"></div>
+    <div id="proj-panels"></div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- EXPERIENCE -->
+<section id="exp">
+  <div class="sec-label">Experience &mdash; click any role to expand</div>
+  <div class="timeline reveal">
+    <div class="tl-track"></div>
+    <div id="timeline"></div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="sec-label">Get in touch</div>
+  <div class="contact-wrap reveal">
+    <div class="contact-left">
+      <h2>Let's build something worth building.</h2>
+      <p>Open to Summer 2026 internships in ML engineering, fintech, and AI product. I also take interesting research collaborations seriously. I respond within 24 hours.</p>
+      <div class="contact-links">
+        <a class="contact-link" href="mailto:jeeyanmhajan@gmail.com">
+          <span>jeeyanmhajan@gmail.com</span>
+          <span class="contact-link-icon">↗</span>
+        </a>
+        <a class="contact-link" href="https://linkedin.com/in/jeeyanmhajan" target="_blank">
+          <span>LinkedIn</span>
+          <span class="contact-link-icon">↗</span>
+        </a>
+        <a class="contact-link" href="https://github.com/JSingh950" target="_blank">
+          <span>GitHub · JSingh950</span>
+          <span class="contact-link-icon">↗</span>
+        </a>
+        <a class="contact-link" href="tel:9177702814">
+          <span>(917) 770-2814</span>
+          <span class="contact-link-icon">↗</span>
+        </a>
+      </div>
+    </div>
+    <div class="contact-form">
+      <div class="cf-row">
+        <input class="cf-input" type="text" id="cf-name" placeholder="Your name" />
+        <input class="cf-input" type="email" id="cf-email" placeholder="Your email" />
+      </div>
+      <input class="cf-input" type="text" id="cf-subject" placeholder="Subject" />
+      <textarea class="cf-input" id="cf-msg" rows="5" placeholder="What's on your mind?"></textarea>
+      <button class="cf-btn" id="send-btn" onclick="handleSend()">Send message →</button>
+      <div class="cf-success" id="cf-success">✓ Message sent! I'll get back to you within 24 hours.</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <span>© 2026 Jeeyan S. Mhajan</span>
+  <span>NJIT · Expected May 2028 · GPA 3.61</span>
+  <span class="footer-back" onclick="goTo('top')">↑ Back to top</span>
+</footer>
+
+<button class="back-top" id="back-top" onclick="goTo('top')" aria-label="Back to top">↑</button>
+
+<script>
+/* ── NAVIGATION ─────────────────────────── */
+function goTo(id) {
+  const el = document.getElementById(id);
+  if (el) el.scrollIntoView({ behavior: 'smooth' });
+}
+
+function toggleMenu() {
+  const h = document.getElementById('hamburger');
+  const m = document.getElementById('mobile-menu');
+  h.classList.toggle('open');
+  m.classList.toggle('open');
+  document.body.style.overflow = m.classList.contains('open') ? 'hidden' : '';
+}
+function closeMenu() {
+  document.getElementById('hamburger').classList.remove('open');
+  document.getElementById('mobile-menu').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+/* ── SKILLS ─────────────────────────────── */
+const skills = [
+  { cat: 'ML',     name: 'TensorFlow / PyTorch',  pct: 88, xp: 'Research + 3 shipped models' },
+  { cat: 'Data',   name: 'Python · Pandas · NumPy', pct: 92, xp: '50K+ record pipelines' },
+  { cat: 'Web',    name: 'React · Node.js',        pct: 78, xp: 'Multiple full-stack apps' },
+  { cat: 'Cloud',  name: 'AWS · GCP · Docker',     pct: 72, xp: 'EC2, Lambda, S3, BigQuery' },
+  { cat: 'Mobile', name: 'SwiftUI · iOS',          pct: 68, xp: 'Campus Shield app' },
+  { cat: 'Finance',name: 'Financial Modeling',     pct: 80, xp: 'PE valuations, live deals' },
+  { cat: 'DB',     name: 'PostgreSQL · MongoDB',   pct: 75, xp: 'Production databases' },
+  { cat: 'AI',     name: 'Federated Learning',     pct: 70, xp: 'Affinity Gaia architecture' },
+];
+const ticker = document.getElementById('skill-ticker');
+skills.forEach(s => {
+  const row = document.createElement('div');
+  row.className = 'skill-row';
+  row.title = s.xp;
+  row.innerHTML = `
+    <span class="skill-cat">${s.cat}</span>
+    <span class="skill-name">${s.name}</span>
+    <div class="skill-bar-wrap"><div class="skill-bar" style="width:0" data-w="${s.pct}%"></div></div>`;
+  ticker.appendChild(row);
+});
+setTimeout(() => {
+  document.querySelectorAll('.skill-bar').forEach(b => { b.style.width = b.dataset.w; });
+}, 400);
+
+/* ── PROJECTS ───────────────────────────── */
+const projects = [
+  {
+    id: 'affinity', label: 'Affinity / GAIA', color: '#c03b1b',
+    headline: "A privacy-first AI company for enterprises that can't afford cloud exposure.",
+    blurb: 'Co-founded Affinity and built Affinity Gaia — an on-premise AI infrastructure product for professional services firms. Federated learning, differential privacy, and Multi-LoRA adaptation deliver enterprise intelligence without sending a single byte to the cloud.',
+    impact: 'Full data sovereignty · No cloud dependency · Enterprise AI that firms actually own',
+    stack: ['Federated Learning', 'Differential Privacy', 'Multi-LoRA', 'Python', 'On-Premise Infra'],
+    stats: [{ val: '0', key: 'Cloud exposure' }, { val: 'LoRA', key: 'Adaptation method' }],
+  },
+  {
+    id: 'permit', label: 'Zoning AI', color: '#1e5c3a',
+    headline: 'Blueprint compliance that takes seconds, not weeks.',
+    blurb: 'ML analyzer in Python/TensorFlow that reads architectural blueprints and flags zoning violations automatically. A rules engine surfaces problems in under 5 seconds. Built alongside a React + Firebase web app for plan submission and automated compliance feedback.',
+    impact: '40% reduction in review time · Violations flagged in < 5s · Weeks of delays reduced to days',
+    stack: ['TensorFlow', 'Python', 'React', 'Firebase', 'Rules Engine'],
+    stats: [{ val: '40%', key: 'Faster reviews' }, { val: '< 5s', key: 'Violation detection' }],
+  },
+  {
+    id: 'research', label: 'ML Research', color: '#4a3a8f',
+    headline: 'Risk and traffic forecasting — beating baseline by 12–15%.',
+    blurb: 'Undergrad AI/ML researcher at NJIT. Built models that improved forecasting accuracy across financial risk and traffic prediction. Preprocessed 50K+ multi-source records and applied hyperparameter tuning that reduced error rates by 10% over 4 months.',
+    impact: '12–15% accuracy gain over baseline · Error rates cut 10% via hyperparameter tuning',
+    stack: ['Python', 'TensorFlow', 'Feature Engineering', 'Hyperparameter Tuning', 'Time Series'],
+    stats: [{ val: '15%', key: 'Accuracy gain' }, { val: '50K+', key: 'Records processed' }],
+  },
+  {
+    id: 'stock', label: 'Stock Predictor', color: '#7a5c20',
+    headline: 'Market forecasting with three model architectures, compared side by side.',
+    blurb: 'Machine learning system forecasting stock prices using historical market data. Compared linear regression, random forest, and LSTM networks — preprocessed with NumPy and Pandas, evaluated with Matplotlib. Built to understand which approach actually generalizes.',
+    impact: '25% reduction in training time · End-to-end multi-model comparison pipeline',
+    stack: ['LSTM', 'Random Forest', 'Linear Regression', 'NumPy', 'Pandas', 'Matplotlib'],
+    stats: [{ val: '25%', key: 'Training time saved' }, { val: '3x', key: 'Model architectures' }],
+  },
+  {
+    id: 'shield', label: 'Campus Shield', color: '#1a4a6b',
+    headline: 'A campus safety app that stays invisible until you need it.',
+    blurb: 'SwiftUI iOS app connecting NJIT students to campus safety. One-tap emergency dialing, real-time GPS, SOS triggers via shake detection, volume buttons, and lock screen widgets — plus live emergency chat with media sharing. Architected for modularity and reliability.',
+    impact: 'Multiple SOS triggers · Background GPS tracking · Live emergency chat',
+    stack: ['SwiftUI', 'CoreLocation', 'WidgetKit', 'Deep Linking', 'Swift'],
+    stats: [{ val: 'iOS', key: 'SwiftUI native' }, { val: '3+', key: 'SOS trigger methods' }],
+  },
+];
+
+const tabsEl = document.getElementById('proj-tabs');
+const panelsEl = document.getElementById('proj-panels');
+projects.forEach((p, i) => {
+  const tab = document.createElement('div');
+  tab.className = 'proj-tab' + (i === 0 ? ' active' : '');
+  tab.innerHTML = `<span class="proj-tab-dot" style="background:${p.color}"></span>${p.label}`;
+  tab.onclick = () => switchProj(p.id);
+  tabsEl.appendChild(tab);
+
+  const panel = document.createElement('div');
+  panel.className = 'proj-content' + (i === 0 ? ' active' : '');
+  panel.id = 'proj-' + p.id;
+  panel.innerHTML = `
+    <div>
+      <div class="proj-headline">${p.headline}</div>
+      <div class="proj-blurb">${p.blurb}</div>
+      <div class="proj-impact">${p.impact}</div>
+      <div class="proj-stack">${p.stack.map(t => `<span class="ptag">${t}</span>`).join('')}</div>
+    </div>
+    <div class="proj-sidebar">
+      ${p.stats.map(s => `<div class="proj-stat"><div class="proj-stat-val">${s.val}</div><div class="proj-stat-key">${s.key}</div></div>`).join('')}
+    </div>`;
+  panelsEl.appendChild(panel);
+});
+
+function switchProj(id) {
+  document.querySelectorAll('.proj-tab').forEach((t, i) => t.classList.toggle('active', projects[i].id === id));
+  document.querySelectorAll('.proj-content').forEach(p => p.classList.toggle('active', p.id === 'proj-' + id));
+}
+
+/* ── TIMELINE ───────────────────────────── */
+const timelineData = [
+  { year: '2025–26', role: 'AI/ML Researcher', place: 'NJIT — AI in Finance & Transportation', desc: 'Developed ML models improving risk and traffic forecasting accuracy 12–15%. Processed 50K+ records; hyperparameter tuning cut error rates 10%.' },
+  { year: '2024–25', role: 'Private Equity Research Intern', place: 'Singh Capital Partners · Bethesda MD', desc: 'Valuation models for 3 targets uncovering $1M in revenue potential. Due diligence supported 2 client acquisitions, expanding pipeline 20%. Reporting cycle cut 14 → 10 days.' },
+  { year: 'Ongoing', role: 'Founder', place: 'Affinity (AI/GAIA)', desc: 'Co-founded privacy-first AI company. Built Affinity Gaia — on-premise AI using federated learning and differential privacy for professional services firms.' },
+  { year: '2026–now', role: 'EcoHighlander · Campus Leader', place: 'NJIT Office of Sustainability', desc: 'Sustainability ambassador running campus-wide initiatives — clothing swaps, energy competitions, donation drives. 2–3 hrs daily.' },
+  { year: '2025–now', role: 'President, Laurel Hall Council', place: 'NJIT — 600+ students', desc: 'Leads hall council overseeing events, budget, and policy coordination with Residence Life.' },
+  { year: 'Sep–Dec 25', role: 'Secretary, Student Senate E-Board', place: 'NJIT — 11,000+ students', desc: 'Maintained Senate documentation; streamlined E-Board communications and event planning across campus organizations.' },
+];
+const tlEl = document.getElementById('timeline');
+timelineData.forEach(t => {
+  const item = document.createElement('div');
+  item.className = 'tl-item';
+  item.innerHTML = `
+    <div class="tl-year">${t.year}</div>
+    <div class="tl-dot"></div>
+    <div class="tl-body">
+      <div class="tl-role">${t.role}</div>
+      <div class="tl-place">${t.place}</div>
+      <div class="tl-expand-hint"><span class="tl-chevron">▾</span> Click to expand</div>
+      <div class="tl-desc">${t.desc}</div>
+    </div>`;
+  item.onclick = () => {
+    const wasOpen = item.classList.contains('open');
+    document.querySelectorAll('.tl-item').forEach(i => i.classList.remove('open'));
+    if (!wasOpen) item.classList.add('open');
+  };
+  tlEl.appendChild(item);
+});
+
+/* ── SCROLL REVEAL ──────────────────────── */
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); obs.unobserve(e.target); } });
+}, { threshold: 0.07 });
+document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+
+/* ── ACTIVE NAV ─────────────────────────── */
+const sectIds = ['about', 'work', 'exp', 'contact'];
+const navLinks = document.querySelectorAll('.nav-links a');
+window.addEventListener('scroll', () => {
+  const y = window.scrollY + 120;
+  let cur = '';
+  sectIds.forEach(id => { const el = document.getElementById(id); if (el && el.offsetTop <= y) cur = id; });
+  navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('onclick')?.includes(cur)));
+
+  // Back to top button
+  const bt = document.getElementById('back-top');
+  bt.classList.toggle('visible', window.scrollY > 400);
+});
+
+/* ── CONTACT FORM ───────────────────────── */
+function handleSend() {
+  const btn = document.getElementById('send-btn');
+  const name = document.getElementById('cf-name').value.trim();
+  const email = document.getElementById('cf-email').value.trim();
+  const msg = document.getElementById('cf-msg').value.trim();
+
+  if (!name || !email || !msg) {
+    btn.textContent = 'Please fill required fields';
+    btn.style.background = '#888';
+    setTimeout(() => { btn.textContent = 'Send message →'; btn.style.background = ''; }, 2000);
+    return;
+  }
+
+  btn.textContent = 'Sending…';
+  btn.disabled = true;
+  setTimeout(() => {
+    btn.style.display = 'none';
+    document.getElementById('cf-success').style.display = 'block';
+  }, 1200);
+}
+</script>
+</body>
+</html>
