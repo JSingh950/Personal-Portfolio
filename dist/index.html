@@ -13,9 +13,11 @@
   <link rel="preload" href="assets/fonts/dm-sans.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="cinematic.css">
+  <link rel="stylesheet" href="laptop.css">
   <script src="assets/vendor/gsap.min.js" defer></script>
   <script src="assets/vendor/ScrollTrigger.min.js" defer></script>
   <script src="app.js" defer></script>
+  <script src="laptop.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -26,19 +28,35 @@
   </header>
   <div class="mobile-menu" id="mobile-menu" hidden><a href="#work">Work</a><a href="#about">About</a><a href="#experience">Experience</a><a href="#contact">Let’s talk ↗</a></div>
   <main id="main">
-    <section class="hero" id="home" aria-labelledby="hero-title">
-      <div class="hero-wash" aria-hidden="true"></div>
-      <div class="hero-top"><span class="eyebrow"><i></i> A work in progress. Always.</span><span class="eyebrow location">Hoboken, NJ / NYC orbit</span></div>
-      <div class="hero-copy">
-        <p class="eyebrow hero-intro">AI builder · Business thinker · Community connector</p>
-        <h1 id="hero-title"><span>Ideas into</span><em>impact.</em></h1>
-        <div class="hero-description"><span class="little-arrow" aria-hidden="true">↳</span><p>I’m Jeeyan. I build intelligent systems<br class="desktop-break"> and bring people together to make<br class="desktop-break"> ambitious things happen.</p></div>
-        <a class="pill dark hero-cta" href="#work">Explore my work <span aria-hidden="true">↘</span></a>
-        <div class="hero-chapters" role="group" aria-label="Explore the three sides of my work"><button data-scene-pose="0" aria-pressed="true"><small>01</small> Systems</button><button data-scene-pose="1" aria-pressed="false"><small>02</small> Business</button><button data-scene-pose="2" aria-pressed="false"><small>03</small> People</button></div>
+    <section class="laptop-story" id="home" aria-labelledby="hero-title">
+      <div class="laptop-stage">
+        <div class="story-atmosphere" aria-hidden="true"></div>
+        <div class="story-heading"><p class="eyebrow">JEEYAN MHAJAN / A WORK IN PROGRESS</p><h1 id="hero-title">The person<br>behind <em>the code.</em></h1><p class="story-intro">AI builder. Business thinker.<br>Community connector.<br><span>A few open tabs. A much bigger picture.</span></p><button class="open-laptop" data-open-laptop>Scroll to open my world <span aria-hidden="true">↓</span></button></div>
+        <div class="story-topline"><a href="#home">JM / PERSONAL OS</a><span>Hoboken, NJ · NYC orbit</span></div>
+        <div class="device-scene">
+          <div class="laptop-positioner">
+            <div class="laptop-rig">
+              <div class="laptop-base" aria-hidden="true"><div class="base-deck"><div class="speaker speaker-left"></div><div class="keyboard"></div><div class="speaker speaker-right"></div><div class="trackpad"></div><span class="deck-signature">Designed around curiosity.</span></div><div class="base-edge"><span></span></div><div class="hinge-bar"></div></div>
+              <div class="laptop-lid">
+                <div class="lid-back" aria-hidden="true"><span class="lid-monogram">jm<span>✳</span></span><span class="lid-signature">MANY INTERESTS. ONE MIND.</span></div>
+                <div class="lid-front"><div class="webcam" aria-hidden="true"></div><div class="screen-ui">
+                  <div class="os-toolbar"><div class="window-dots" aria-hidden="true"><i></i><i></i><i></i></div><span>jeeyan / personal space</span><span class="os-status">● Online & curious</span></div>
+                  <div class="os-tabs" role="tablist" aria-label="Get to know Jeeyan"><button id="tab-about" role="tab" aria-selected="true" aria-controls="panel-about" data-laptop-tab="0"><span>01</span> About</button><button id="tab-work" role="tab" aria-selected="false" aria-controls="panel-work" tabindex="-1" data-laptop-tab="1"><span>02</span> Work</button><button id="tab-experience" role="tab" aria-selected="false" aria-controls="panel-experience" tabindex="-1" data-laptop-tab="2"><span>03</span> Experience</button><button id="tab-people" role="tab" aria-selected="false" aria-controls="panel-people" tabindex="-1" data-laptop-tab="3"><span>04</span> Beyond code</button><button id="tab-connect" role="tab" aria-selected="false" aria-controls="panel-connect" tabindex="-1" data-laptop-tab="4"><span>05</span> Connect</button></div>
+                  <div class="os-panels">
+                    <section class="os-panel os-about" id="panel-about" role="tabpanel" aria-labelledby="tab-about" tabindex="0"><div><p class="os-eyebrow">HELLO, WORLD. HELLO, YOU.</p><h2>I’m Jeeyan.<br><em>I connect the dots.</em></h2><p>Computer Science + Business at NJIT. Founder of Affinity. I build intelligent systems with people in mind.</p><div class="os-tags"><span>AI engineering</span><span>Business thinking</span><span>Class of 2028</span></div><a class="os-link" href="#about">A little more about me ↗</a></div><figure><img src="assets/jeeyan-portrait.jpg" alt="Jeeyan Mhajan smiling" width="800" height="800"><figcaption>New Jersey roots. A wider horizon.</figcaption></figure></section>
+                    <section class="os-panel" id="panel-work" role="tabpanel" aria-labelledby="tab-work" tabindex="0" hidden><p class="os-eyebrow">IDEAS, TURNED INTO SOMETHING REAL</p><h2>Built with <em>intent.</em></h2><div class="os-projects"><button data-project="affinity" aria-label="Open Affinity from laptop"><span class="mini-icon">a<i>i</i></span><strong>Affinity</strong><small>Locally hosted agentic AI</small><span class="mini-arrow">↗</span></button><button data-project="neurosim" aria-label="Open NeuroSim Pro from laptop"><span class="mini-icon neuro-icon">⌘</span><strong>NeuroSim Pro</strong><small>3D + AI educational prototype</small><span class="mini-arrow">↗</span></button><button data-project="campus" aria-label="Open Campus Shield from laptop"><span class="mini-icon shield-icon">＋</span><strong>Campus Shield</strong><small>SwiftUI campus-safety project</small><span class="mini-arrow">↗</span></button></div><a class="os-link" href="#work">Explore all six projects ↗</a></section>
+                    <section class="os-panel" id="panel-experience" role="tabpanel" aria-labelledby="tab-experience" tabindex="0" hidden><p class="os-eyebrow">LEARNING IN DIFFERENT ROOMS</p><h2>Technical depth.<br><em>Business perspective.</em></h2><div class="os-timeline"><div><span>2026—</span><strong>Affinity</strong><small>Founder & Core AI Engineer</small></div><div><span>2025–26</span><strong>AI / ML Research</strong><small>Finance & transportation</small></div><div><span>2024–25</span><strong>Singh Capital Partners</strong><small>Private Equity Research Intern</small></div></div><a class="os-link" href="#experience">Follow the full journey ↗</a></section>
+                    <section class="os-panel" id="panel-people" role="tabpanel" aria-labelledby="tab-people" tabindex="0" hidden><p class="os-eyebrow">THE HUMAN SIDE OF THE WORK</p><h2>A builder. A teammate.<br><em>A Highlander.</em></h2><p>Leadership, mentorship, and community are part of how I build—not a break from it.</p><div class="os-people"><div><strong>600+</strong><span>students represented<br>as Laurel Hall president</span></div><div><strong>Together.</strong><span>Peer tutoring, sustainability,<br>Sikh Student Association</span></div><div><strong>And yes.</strong><span>NJIT’s Highlander mascot.</span></div></div><a class="os-link" href="#beyond">Meet the person beyond the screen ↗</a></section>
+                    <section class="os-panel os-connect" id="panel-connect" role="tabpanel" aria-labelledby="tab-connect" tabindex="0" hidden><p class="os-eyebrow">THE NEXT TAB ISN’T WRITTEN YET</p><h2>What should we<br><em>build together?</em></h2><p>AI, research, a new venture, or a good problem.<br class="device-desktop"> I’d love to hear about it.</p><a class="os-email" href="mailto:jsm88@njit.edu">jsm88@njit.edu <span>↗</span></a><div class="os-socials"><a href="https://www.linkedin.com/in/jeeyanmhajan/" target="_blank" rel="noopener">LinkedIn ↗</a><a href="https://github.com/JSingh950" target="_blank" rel="noopener">GitHub ↗</a><a href="assets/jeeyan-mhajan-resume.pdf" target="_blank" rel="noopener">Resume ↗</a></div></section>
+                  </div><div class="os-footer"><span>Curiosity is the operating system.</span><span id="os-page-count">01 / 05</span></div>
+                </div><div class="screen-power" aria-hidden="true"><span>jm✳</span></div><div class="screen-glass" aria-hidden="true"></div><span class="bezel-brand" aria-hidden="true">JEEYAN MHAJAN</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="story-chapter" aria-hidden="true"><span id="chapter-number">00 / OPEN THE LAPTOP</span><span id="chapter-caption">Good things start with curiosity.</span></div>
+        <div class="story-footer"><button id="motion-toggle" class="motion-toggle" aria-pressed="false"><span class="motion-icon" aria-hidden="true">Ⅱ</span><span class="motion-label">Use static view</span></button><div class="story-progress"><span id="story-scroll-label">SCROLL TO UNFOLD</span><div><i></i></div><span id="story-percent">00%</span></div><a href="#about">Skip to the full story <span>↘</span></a></div>
       </div>
-      <div class="scene-wrap" id="scene-wrap" aria-hidden="true"><div class="scene-fallback"><div></div><div></div><div></div></div><canvas id="hero-canvas"></canvas><div class="scene-shadow"></div></div>
-      <div class="scene-caption"><span class="crosshair" aria-hidden="true">＋</span><div><span id="scene-mode">01 / Systems that work</span><br><em id="scene-thought">Built from the ground up.</em></div></div>
-      <div class="hero-bottom"><div class="hero-name">JEeyan MHajan<span>PERSONAL PORTFOLIO / 2026</span></div><a href="#about" class="scroll-prompt">A little further down <span aria-hidden="true">↓</span></a><button id="motion-toggle" class="motion-toggle" aria-pressed="false"><span class="motion-icon" aria-hidden="true">Ⅱ</span><span class="motion-label">Pause motion</span></button></div>
     </section>
 
     <section class="intro section-pad" id="about">
@@ -87,6 +105,5 @@
     <section class="contact section-pad" id="contact"><div class="section-kicker"><span>06 / Next, together</span><span>Good things start with a conversation.</span></div><div class="contact-main"><h2>Have a good<br><em>problem?</em></h2><div><p>I’d love to hear about it.<br>AI, research, a new venture, or an idea<br>that doesn’t fit neatly in a box.</p><a class="pill lime" href="mailto:jsm88@njit.edu">Let’s make something happen <span>↗</span></a></div></div><a class="email-link" href="mailto:jsm88@njit.edu">jsm88@njit.edu <span>↗</span></a><footer><span>© <span id="year">2026</span> Jeeyan Mhajan</span><div><a href="https://www.linkedin.com/in/jeeyanmhajan/" target="_blank" rel="noopener">LinkedIn ↗</a><a href="https://github.com/JSingh950" target="_blank" rel="noopener">GitHub ↗</a><a href="assets/jeeyan-mhajan-resume.pdf" target="_blank" rel="noopener">Resume ↗</a></div><a href="#home">Back to the top ↑</a></footer></section>
   </main>
   <dialog id="project-dialog" aria-labelledby="dialog-title"><div class="dialog-top"><span class="eyebrow">A closer look</span><button class="dialog-close" aria-label="Close project details">Close <span>×</span></button></div><div id="dialog-content"></div></dialog>
-  <script type="module" src="cinematic-scene.js"></script>
 </body>
 </html>

@@ -11,10 +11,6 @@
     if (paused || !window.gsap || !window.ScrollTrigger) return;
     gsap.registerPlugin(ScrollTrigger);
     animationContext = gsap.context(() => {
-      gsap.timeline({ defaults: { ease: 'power3.out', duration: 1 } })
-        .from('.hero h1 > *', { y: 45, opacity: 0, stagger: .13 }, 0)
-        .from('.hero-intro, .hero-description, .hero-cta, .hero-chapters', { y: 20, opacity: 0, stagger: .1 }, .2)
-        .set('.hero h1 > *, .hero-intro, .hero-description, .hero-cta, .hero-chapters', { clearProps: 'transform,opacity' });
       gsap.utils.toArray('.statement, .section-heading, .perspective-heading, .human-copy h2').forEach(el => {
         gsap.from(el, { y: 28, opacity: 0, duration: .85, ease: 'power2.out',
           scrollTrigger: { trigger: el, start: 'top 92%', once: true } });
@@ -26,7 +22,7 @@
     document.documentElement.classList.toggle('motion-paused', paused);
     document.body.classList.toggle('motion-paused', paused);
     toggle.setAttribute('aria-pressed', String(paused));
-    toggle.querySelector('.motion-label').textContent = paused ? 'Play motion' : 'Pause motion';
+    toggle.querySelector('.motion-label').textContent = paused ? 'Enable scroll story' : 'Use static view';
     toggle.querySelector('.motion-icon').textContent = paused ? '▷' : 'Ⅱ';
     try { sessionStorage.setItem('motion-paused', String(paused)); } catch {}
     window.dispatchEvent(new CustomEvent('motionchange', { detail: { paused } }));
@@ -35,16 +31,6 @@
   toggle.addEventListener('click', () => setMotion(!paused));
   reduced.addEventListener('change', e => setMotion(e.matches));
   setMotion(paused);
-
-  const sceneModes = [['01 / Systems that work', 'Built from the ground up.'], ['02 / Business in perspective', 'See the bigger picture.'], ['03 / People, connected', 'Better things, together.']];
-  const poseButtons = [...document.querySelectorAll('[data-scene-pose]')];
-  poseButtons.forEach(button => button.addEventListener('click', () => {
-    const pose = Number(button.dataset.scenePose);
-    poseButtons.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
-    document.querySelector('#scene-mode').textContent = sceneModes[pose][0];
-    document.querySelector('#scene-thought').textContent = sceneModes[pose][1];
-    window.dispatchEvent(new CustomEvent('scenepose', { detail: { pose } }));
-  }));
 
   const menuButton = document.querySelector('.menu-toggle');
   const menu = document.querySelector('#mobile-menu');
