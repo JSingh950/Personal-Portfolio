@@ -11,4 +11,5 @@
 @media(min-width:1600px){.hero-copy{top:25%}}
 @media(max-width:1000px) and (min-width:701px){.hero-copy{top:23%}.hero h1{font-size:82px}.hero-chapters{margin-top:20px}.hero-chapters button{font-size:8px;margin-right:13px}.scene-wrap{inset:18% -13% 12% 32%}}
 @media(max-width:700px){.site-header{padding:0 var(--pad)}.hero:before{inset:12px}.hero{height:1000px}.hero-copy{top:162px;right:23px}.hero-intro{font-size:8px;max-width:300px}.hero-description{font-size:12px}.hero-cta{padding:13px 17px}.hero-chapters{margin-top:22px;gap:12px}.hero-chapters button{padding:11px 9px 11px 0;font-size:8px;margin-right:0;gap:7px;min-height:40px}.scene-wrap{inset:555px -14% 100px -14%}.scene-caption{bottom:111px;font-size:8px;right:29px}.scene-caption em{font-size:14px}.hero-name{font-size:10px}.hero-bottom{bottom:27px}.scene-shadow{bottom:16%;left:17%;width:65%}}
+.hero-cta{transition:background .25s}
 @media(prefers-reduced-motion:reduce){.scene-wrap canvas,.scene-fallback{transition:none}}

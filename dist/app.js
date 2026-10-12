@@ -13,7 +13,8 @@
     animationContext = gsap.context(() => {
       gsap.timeline({ defaults: { ease: 'power3.out', duration: 1 } })
         .from('.hero h1 > *', { y: 45, opacity: 0, stagger: .13 }, 0)
-        .from('.hero-intro, .hero-description, .hero-cta, .hero-chapters', { y: 20, opacity: 0, stagger: .1 }, .2);
+        .from('.hero-intro, .hero-description, .hero-cta, .hero-chapters', { y: 20, opacity: 0, stagger: .1 }, .2)
+        .set('.hero h1 > *, .hero-intro, .hero-description, .hero-cta, .hero-chapters', { clearProps: 'transform,opacity' });
       gsap.utils.toArray('.statement, .section-heading, .perspective-heading, .human-copy h2').forEach(el => {
         gsap.from(el, { y: 28, opacity: 0, duration: .85, ease: 'power2.out',
           scrollTrigger: { trigger: el, start: 'top 92%', once: true } });
