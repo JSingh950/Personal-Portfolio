@@ -1,134 +1,206 @@
 (() => {
   'use strict';
-  const story = document.querySelector('.laptop-story');
-  const stage = document.querySelector('.laptop-stage');
-  const rig = document.querySelector('.laptop-rig');
-  const lid = document.querySelector('.laptop-lid');
-  const positioner = document.querySelector('.laptop-positioner');
-  const display = document.querySelector('.screen-ui');
-  const displayAnchor = document.createComment('Laptop screen position');
-  display.before(displayAnchor);
-  const mobileScreen = document.createElement('div');
-  mobileScreen.className = 'mobile-screen';
-  stage.append(mobileScreen);
+  const body = document.body, story = document.querySelector('.laptop-story');
+  const stage = document.querySelector('.laptop-stage'), screen = document.querySelector('.screen-ui');
+  const canvas = document.querySelector('.scene-canvas'), heading = document.querySelector('.story-heading');
   const tabs = [...document.querySelectorAll('[data-laptop-tab]')];
-  const panels = [...document.querySelectorAll('.os-panel')];
-  const chapterStarts = [.245, .40, .55, .70, .85];
-  const chapterTitles = ['ABOUT / A FEW CONNECTIONS', 'WORK / IDEAS INTO IMPACT', 'EXPERIENCE / DIFFERENT ROOMS', 'BEYOND CODE / PEOPLE FIRST', 'CONNECT / WHAT COMES NEXT'];
-  const chapterCaptions = ['Technical. Entrepreneurial. Human.', 'Curiosity, with something to show for it.', 'A growing set of perspectives.', 'Good work starts with good people.', 'The next chapter could start with you.'];
-  const keyboard = document.querySelector('.keyboard');
-  const keys = ['esc','◦','◦','◦','◦','◦','◦','◦','◦','◦','◦','◦','◦','⌽','`','1','2','3','4','5','6','7','8','9','0','−','=','⌫','tab','Q','W','E','R','T','Y','U','I','O','P','[',']','\\','caps','A','S','D','F','G','H','J','K','L',';','\'','↵','↵','⇧','Z','X','C','V','B','N','M',',','.','/','⇧','↑','↑','fn','ctrl','⌥','⌘','space','⌘','⌥','←','↓'];
-  keys.forEach(key => { const el=document.createElement('span');el.textContent=key==='space'?'':key;if(key==='space')el.className='space-key';keyboard.append(el); });
-  let active = -1, progress = 0, timeline, context, staticMode = true, resizeFrame;
-  let manualUntilScroll = false;
-  let lastScroll = window.scrollY;
-
-  function selectTab(index, userInitiated = false) {
-    if(index===active)return;
-    const previousPanel=panels[active];
-    const focusWasInPanel=previousPanel?.contains(document.activeElement);
-    active=index;
-    tabs.forEach((tab,i)=>{tab.setAttribute('aria-selected',String(i===index));tab.tabIndex=i===index?0:-1;panels[i].hidden=i!==index;});
-    document.querySelector('#os-page-count').textContent=`0${index+1} / 05`;
-    document.querySelector('#chapter-number').textContent=`0${index+1} / ${chapterTitles[index]}`;
-    document.querySelector('#chapter-caption').textContent=chapterCaptions[index];
-    story.dataset.activeTab=String(index);
-    if(focusWasInPanel&&!userInitiated)tabs[index].focus({preventScroll:true});
+  const panels = tabs.map(tab => document.getElementById(tab.getAttribute('aria-controls')));
+  const ids = ['about', 'work', 'experience', 'beyond', 'contact'];
+  const starts = [.26, .4, .56, .72, .87];
+  const names = ['ABOUT', 'PROJECTS', 'EXPERIENCE', 'BEYOND CODE', 'CONNECT'];
+  const captions = ['Technical by training.\nHuman at the core.', 'Ideas become useful\nwhen you build them.', 'Different rooms.\nA wider perspective.', 'People make the\nwork meaningful.', 'Good things start\nwith a conversation.'];
+  const caption = document.querySelector('#chapter-caption'), chapterNumber = document.querySelector('#chapter-number');
+  const count = document.querySelector('#os-page-count'), percent = document.querySelector('#story-percent');
+  const scrollLabel = document.querySelector('#story-scroll-label'), next = document.querySelector('[data-next-chapter]');
+  const annotation = document.querySelector('.chapter-annotation'), sceneCaption = document.querySelector('.scene-caption');
+  const daylight = document.querySelector('.scene-daylight'), ruler = document.querySelector('.progress-ruler i');
+  let selected = 0, scene, timeline, context, staticMode = true, failed = false, disposed = false;
+  let manualTab = null, lastScroll = window.scrollY, resizeFrame, drawFrame, configuring = false;
+  let mobile = window.innerWidth <= 900, lastWidth = window.innerWidth, lastHeight = window.innerHeight;
+  const initial = { p:0, x:2.6, y:.1, rx:.08, ry:-.2, rz:-.1, lid:1.53, cx:7, cy:6.5, cz:13, tx:0, ty:1, light:0 };
+  const reading = { x:0, y:0, rx:0, ry:0, rz:0, lid:-.1, cx:.2, cy:4.0, cz:7.7, tx:0, ty:2.6, light:0 };
+  const state = { ...initial };
+  const clamp = v => Math.max(0, Math.min(1, v));
+  const smooth = v => { v = clamp(v); return v * v * (3 - 2 * v); };
+  const listeners = [];
+  function listen(target, name, handler, options) {
+    target.addEventListener(name, handler, options);
+    listeners.push(() => target.removeEventListener(name, handler, options));
   }
-  function syncContent(value) {
-    progress=value;
-    story.dataset.scrollProgress=value.toFixed(3);
-    const ready=staticMode||value>=.22;
-    story.classList.toggle('is-screen-ready',ready);
-    display.inert=!ready;
-    document.querySelector('.open-laptop').tabIndex=ready?-1:0;
-    document.querySelector('#story-percent').textContent=`${Math.round(value*100).toString().padStart(2,'0')}%`;
-    document.querySelector('#story-scroll-label').textContent=value<.22?'SCROLL TO UNFOLD':value>.94?'KEEP GOING / THE FULL STORY':'SCROLL TO EXPLORE TABS';
-    if(!manualUntilScroll){
-      let index=0;chapterStarts.forEach((start,i)=>{if(value>=start)index=i;});selectTab(index);
+  function selectTab(index, focus = false) {
+    index = Math.max(0, Math.min(tabs.length - 1, index));
+    const oldPanel = panels[selected], moveFocus = oldPanel !== panels[index] && oldPanel.contains(document.activeElement);
+    selected = index;
+    tabs.forEach((tab, i) => {
+      tab.setAttribute('aria-selected', String(i === index)); tab.tabIndex = i === index ? 0 : -1;
+      panels[i].hidden = i !== index;
+    });
+    count.textContent = `${String(index + 1).padStart(2, '0')} / 05`;
+    story.dataset.chapter = ids[index];
+    if (focus || moveFocus) tabs[index].focus({ preventScroll: true });
+  }
+  function paint() {
+    if (disposed || configuring) return;
+    if (staticMode) state.light = selected === 1 || selected === 2 ? 1 : 0;
+    const p = staticMode ? starts[selected] + .04 : state.p;
+    if (staticMode) state.p = p;
+    const ready = staticMode || p >= .245;
+    const focused = mobile && ready;
+    if (!ready && screen.contains(document.activeElement)) document.querySelector('[data-open-laptop]').focus({ preventScroll:true });
+    body.classList.toggle('screen-focus', focused);
+    screen.classList.toggle('is-ready', ready); screen.inert = !ready;
+    screen.style.opacity = staticMode ? 1 : ready ? smooth((p - .235) / .035) : 0;
+    canvas.style.opacity = focused ? 1 - smooth((p - .225) / .045) : 1;
+    heading.inert = staticMode || p > .13;
+    if (!staticMode && manualTab === null) {
+      let index = 0; starts.forEach((value, i) => { if (p >= value) index = i; });
+      if (index !== selected) selectTab(index);
     }
-    if(!ready){document.querySelector('#chapter-number').textContent='00 / OPEN THE LAPTOP';document.querySelector('#chapter-caption').textContent='Good things start with curiosity.';}
-    else if(active>=0){document.querySelector('#chapter-number').textContent=`0${active+1} / ${chapterTitles[active]}`;document.querySelector('#chapter-caption').textContent=chapterCaptions[active];}
+    const introOpacity = staticMode ? 0 : 1 - smooth((p - .045) / .085);
+    heading.style.opacity = introOpacity;
+    heading.style.transform = `translateY(${-30 * (1 - introOpacity)}px)`;
+    sceneCaption.style.opacity = 1 - smooth((p - .16) / .09);
+    const progress = staticMode ? (selected + 1) / 5 : p;
+    percent.textContent = `${Math.round(progress * 100).toString().padStart(2, '0')}%`;
+    ruler.style.transform = `scaleX(${progress})`;
+    scrollLabel.textContent = staticMode ? 'EXPLORE THE TABS' : ready ? names[selected] : p > .07 ? 'OPENING YOUR WORLD' : 'SCROLL TO OPEN';
+    chapterNumber.textContent = `${String(selected + 1).padStart(2, '0')} — ${names[selected]}`;
+    caption.textContent = captions[selected];
+    caption.style.whiteSpace = 'pre-line';
+    annotation.style.opacity = ready ? '1' : '0';
+    next.innerHTML = `${!ready ? 'Enter' : selected === 4 ? 'Back to start' : 'Next chapter'} <span aria-hidden="true">${selected === 4 && ready ? '↑' : '↘'}</span>`;
+    daylight.style.opacity = state.light;
+    const tone = Math.round(238 - state.light * 195);
+    body.style.setProperty('--ink', `rgb(${tone},${tone},${tone + 2})`);
+    body.style.setProperty('--muted', state.light > .5 ? '#77736f' : '#9e9da4');
+    story.dataset.progress = p.toFixed(3);
+    if (scene) scene.update(state, ready, focused);
   }
-  function fitDevice() {
-    const mobile=window.innerWidth<=700;
-    const width=mobile?window.innerWidth-40:Math.min(window.innerWidth*.73,(window.innerHeight-210)*1.3,900);
-    story.style.setProperty('--device-width',`${Math.max(250,width)}px`);
-    return {mobile,width};
+  function schedulePaint() { cancelAnimationFrame(drawFrame); drawFrame = requestAnimationFrame(paint); }
+  function jumpTo(y) {
+    const old = document.documentElement.style.scrollBehavior;
+    document.documentElement.style.scrollBehavior = 'auto';
+    window.scrollTo({ top:y, behavior:'instant' });
+    document.documentElement.style.scrollBehavior = old; lastScroll = y;
   }
-  function configure() {
-    const previousTab=Math.max(0,active);
-    const oldInside=story.getBoundingClientRect().top<=0&&story.getBoundingClientRect().bottom>100;
-    context?.revert(); timeline=undefined;
-    staticMode=document.body.classList.contains('motion-paused')||!window.gsap||!window.ScrollTrigger;
-    const {mobile,width}=fitDevice();
-    if(mobile)mobileScreen.append(display);else displayAnchor.after(display);
-    story.classList.toggle('is-animated',!staticMode);
-    manualUntilScroll=false;
-    if(staticMode){
-      display.inert=false;
-      if(window.gsap){gsap.set(rig,{rotationX:-12,rotationY:0,rotationZ:0});gsap.set(lid,{rotationX:8});gsap.set(positioner,{xPercent:-50,yPercent:-50,x:0,y:-30,scale:1,autoAlpha:mobile?0:1});gsap.set('.screen-power',{autoAlpha:0});gsap.set(mobileScreen,{autoAlpha:mobile?1:0,y:0,scale:1});}
-      syncContent(chapterStarts[previousTab]);selectTab(previousTab);
-      if(oldInside&&window.scrollY>story.offsetTop)jumpTo(story.offsetTop);
-      window.ScrollTrigger?.refresh();return;
+  function goTo(index, focus = false, setHash = false) {
+    if (index < 0) {
+      manualTab = null;
+      if (staticMode) { selectTab(0, focus); paint(); }
+      else { jumpTo(0); window.ScrollTrigger.update(); timeline.scrollTrigger.getTween()?.progress(1); timeline.progress(0); paint(); }
+    } else {
+      manualTab = index; selectTab(index, false);
+      if (staticMode) paint();
+      else {
+        const p = starts[index] + .045;
+        jumpTo(timeline.scrollTrigger.start + (timeline.scrollTrigger.end - timeline.scrollTrigger.start) * p);
+        window.ScrollTrigger.update(); timeline.scrollTrigger.getTween()?.progress(1); timeline.progress(p); paint();
+      }
+      if (focus) tabs[index].focus({ preventScroll:true });
     }
-    gsap.registerPlugin(ScrollTrigger);
-    context=gsap.context(()=>{
-      const x=mobile?0:window.innerWidth*.16;
-      const y=mobile?70:-width*.30;
-      gsap.set(positioner,{xPercent:-50,yPercent:-50,x,y,scale:mobile ? .84 : .87,autoAlpha:1});
-      gsap.set(mobileScreen,{autoAlpha:0,y:35,scale:.94});
-      gsap.set(rig,{rotationX:mobile?-27:-27,rotationY:mobile?-15:-25,rotationZ:mobile?-5:-7});
-      gsap.set(lid,{rotationX:-88});
-      gsap.set('.screen-power',{autoAlpha:1});
-      gsap.set('.story-topline',{autoAlpha:0});
-      const state={p:0};
-      timeline=gsap.timeline({defaults:{ease:'none'},scrollTrigger:{id:'laptop-unfold',trigger:story,start:'top top',end:'bottom bottom',scrub:.5,invalidateOnRefresh:true},onUpdate:()=>syncContent(state.p)});
-      timeline.to(state,{p:1,duration:1},0)
-        .to(lid,{rotationX:8,duration:.22,ease:'power1.inOut'},.015)
-        .to(rig,{rotationX:-12,rotationY:0,rotationZ:0,duration:.22,ease:'power1.inOut'},.015)
-        .to(positioner,{x:0,y:mobile?-15:-75,scale:1,duration:.22,ease:'power1.inOut'},.015)
-        .to('.story-heading',{autoAlpha:0,y:-35,duration:.095},.025)
-        .to('.story-topline',{autoAlpha:1,duration:.05},.14)
-        .to('.screen-power',{autoAlpha:0,duration:.055},.18)
-        .to('.story-progress i',{scaleX:1,duration:1},0);
-      if(mobile)timeline.to(positioner,{autoAlpha:0,duration:.05},.205)
-        .to(mobileScreen,{autoAlpha:1,y:0,scale:1,duration:.06,ease:'power1.out'},.215);
-    },story);
-    ScrollTrigger.refresh();syncContent(timeline.progress());
+    if (setHash) history.pushState(null, '', index < 0 ? '#home' : `#${ids[index]}`);
   }
-  function jumpTo(top) {
-    const root=document.documentElement;
-    const previous=root.style.scrollBehavior;
-    root.style.scrollBehavior='auto';
-    window.scrollTo({top,behavior:'auto'});
-    root.style.scrollBehavior=previous;
+  function configure(keepProgress = true) {
+    if (disposed) return;
+    configuring = true;
+    const previous = timeline?.scrollTrigger?.progress ?? state.p;
+    context?.revert(); context = null; timeline = null;
+    mobile = window.innerWidth <= 900;
+    staticMode = failed || !scene || body.classList.contains('motion-paused') || !window.gsap || !window.ScrollTrigger;
+    body.classList.add('enhanced');
+    body.classList.toggle('static-view', staticMode);
+    body.classList.toggle('fallback-view', !scene || failed);
+    body.classList.toggle('screen-focus', mobile && staticMode);
+    Object.assign(state, initial);
+    scene?.resize();
+    if (staticMode) {
+      Object.assign(state, reading, { p:starts[selected] + .04, light:selected === 1 || selected === 2 ? 1 : 0 });
+      configuring = false; jumpTo(0); paint(); return;
+    }
+    window.gsap.registerPlugin(window.ScrollTrigger);
+    if (mobile) Object.assign(state, { x:0, y:-3.2, cx:5, cy:5.5, cz:10.5, ty:0 });
+    context = gsap.context(() => {
+      timeline = gsap.timeline({
+        defaults: { ease:'power1.inOut' }, onUpdate:paint,
+        scrollTrigger: { id:'laptop-story', trigger:story, start:'top top', end:'bottom bottom', scrub:.45,
+          invalidateOnRefresh:true, onRefresh:self => {
+            if (!configuring) { timeline?.progress(self.progress); schedulePaint(); }
+          }
+        }
+      });
+      timeline.to(state, { p:1, duration:1, ease:'none' }, 0);
+      timeline.to(state, { x:mobile ? 0 : 1.1, y:mobile ? -2.2 : .3, cx:-3.8, cy:5.4, cz:10.3, ry:.24, rz:.025, lid:.85, duration:.105 }, .025);
+      timeline.to(state, { ...reading, cz:mobile ? 9 : reading.cz, duration:.12 }, .13);
+      timeline.to(state, { cx:-.36, cy:3.8, cz:7.4, ry:.025, light:1, duration:.085 }, .325);
+      timeline.to(state, { cx:.38, cy:4.1, cz:7.6, ry:-.025, duration:.075 }, .49);
+      timeline.to(state, { cx:-.25, cy:3.8, cz:7.5, ry:.02, light:0, duration:.09 }, .645);
+      timeline.to(state, { cx:0, cy:4, cz:7.8, ry:0, rz:0, duration:.08 }, .795);
+      if (!mobile) timeline.to(state, { cx:.45, cy:5.4, cz:11.8, ty:1.7, ry:-.07, duration:.055 }, .945);
+    }, story);
+    window.ScrollTrigger.refresh();
+    if (keepProgress) {
+      const p = clamp(previous);
+      jumpTo(timeline.scrollTrigger.start + (timeline.scrollTrigger.end - timeline.scrollTrigger.start) * p);
+      window.ScrollTrigger.update(); timeline.scrollTrigger.getTween()?.progress(1); timeline.progress(p);
+    } else timeline.progress(timeline.scrollTrigger.progress);
+    configuring = false; paint();
   }
-  function goToTab(index, focus=false) {
-    if(staticMode){selectTab(index,true);if(focus)tabs[index].focus({preventScroll:true});return;}
-    const trigger=timeline.scrollTrigger;
-    const target=chapterStarts[index]+.025;
-    // Jump to the correct point in the same scroll story; no competing animation.
-    jumpTo(trigger.start+(trigger.end-trigger.start)*target);
-    ScrollTrigger.update();timeline.progress(target);manualUntilScroll=true;lastScroll=window.scrollY;
-    selectTab(index,true);syncContent(target);if(focus)tabs[index].focus({preventScroll:true});
-  }
-  tabs.forEach((tab,index)=>{
-    tab.addEventListener('click',()=>goToTab(index));
-    tab.addEventListener('keydown',event=>{
-      let next=index;if(event.key==='ArrowRight')next=(index+1)%tabs.length;else if(event.key==='ArrowLeft')next=(index+tabs.length-1)%tabs.length;else if(event.key==='Home')next=0;else if(event.key==='End')next=tabs.length-1;else return;
-      event.preventDefault();goToTab(next,true);
+  tabs.forEach((tab, index) => {
+    listen(tab, 'click', () => goTo(index, false, true));
+    listen(tab, 'keydown', event => {
+      let target;
+      if (event.key === 'ArrowRight') target = (index + 1) % 5;
+      if (event.key === 'ArrowLeft') target = (index + 4) % 5;
+      if (event.key === 'Home') target = 0;
+      if (event.key === 'End') target = 4;
+      if (target !== undefined) { event.preventDefault(); goTo(target, true, true); }
     });
   });
-  document.querySelector('[data-open-laptop]').addEventListener('click',()=>goToTab(0,true));
-  function onScroll(){if(Math.abs(window.scrollY-lastScroll)>3)manualUntilScroll=false;lastScroll=window.scrollY;}
-  function onResize(){cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(configure);}
-  window.addEventListener('scroll',onScroll,{passive:true});
-  let lastWidth=window.innerWidth;
-  function onWindowResize(){if(Math.abs(window.innerWidth-lastWidth)>2){lastWidth=window.innerWidth;onResize();}}
-  window.addEventListener('resize',onWindowResize,{passive:true});
-  window.addEventListener('motionchange',configure);
-  selectTab(0);configure();
-  document.fonts.ready.then(()=>window.ScrollTrigger?.refresh());
-  window.addEventListener('pagehide',event=>{if(event.persisted)return;context?.revert();cancelAnimationFrame(resizeFrame);window.removeEventListener('scroll',onScroll);window.removeEventListener('resize',onWindowResize);window.removeEventListener('motionchange',configure);});
+  document.querySelectorAll('a[href^="#"]').forEach(link => listen(link, 'click', event => {
+    const hash = link.getAttribute('href').slice(1), index = ids.indexOf(hash);
+    if (index >= 0 || hash === 'home') { event.preventDefault(); goTo(index, true, true); }
+  }));
+  listen(document.querySelector('[data-open-laptop]'), 'click', () => goTo(0, true, true));
+  listen(next, 'click', () => goTo(screen.inert ? 0 : selected === 4 ? -1 : selected + 1, true, true));
+  listen(window, 'scroll', () => {
+    if (configuring || staticMode) return;
+    if (Math.abs(window.scrollY - lastScroll) > 6) manualTab = null;
+    lastScroll = window.scrollY;
+  }, { passive:true });
+  listen(window, 'resize', () => {
+    if (window.innerWidth === lastWidth && Math.abs(window.innerHeight - lastHeight) < 3) return;
+    lastWidth = window.innerWidth; lastHeight = window.innerHeight;
+    cancelAnimationFrame(resizeFrame); resizeFrame = requestAnimationFrame(() => configure());
+  }, { passive:true });
+  listen(window, 'motionchange', () => configure());
+  function readHash() {
+    const id = location.hash.slice(1), index = ids.indexOf(id);
+    if (index >= 0 || id === 'home') goTo(index);
+  }
+  listen(window, 'popstate', readHash);
+  listen(window, 'hashchange', readHash);
+  listen(document, 'visibilitychange', () => { if (!document.hidden) schedulePaint(); });
+  listen(window, 'pageshow', event => { if (event.persisted) { window.ScrollTrigger?.refresh(); schedulePaint(); } });
+  function fallback() {
+    if (failed) return; failed = true; scene?.dispose(); scene = null;
+    configure(); screen.inert = false;
+    canvas.dataset.renderer = 'fallback';
+  }
+  selectTab(Math.max(0, ids.indexOf(location.hash.slice(1)))); body.classList.add('enhanced'); screen.inert = true;
+  // A shareable reading view also exercises the exact fallback used when WebGL cannot start.
+  const readingView = new URLSearchParams(location.search).get('view') === 'static';
+  if (readingView) fallback();
+  else import('./laptop-scene.js?v=20261013-1').then(({ createLaptopScene }) => {
+    if (disposed) return;
+    scene = createLaptopScene(canvas, screen, fallback);
+    canvas.dataset.renderer = 'webgl';
+    configure(false);
+    if (location.hash && window.scrollY < 10) readHash();
+  }).catch(fallback);
+  document.fonts.ready.then(() => { window.ScrollTrigger?.refresh(); schedulePaint(); });
+  listen(window, 'pagehide', event => {
+    if (event.persisted) return;
+    disposed = true; context?.revert(); scene?.dispose();
+    cancelAnimationFrame(resizeFrame); cancelAnimationFrame(drawFrame); listeners.forEach(remove => remove());
+  });
 })();

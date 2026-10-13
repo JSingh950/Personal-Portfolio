@@ -1,47 +1,61 @@
-# Jeeyan Mhajan — Personal portfolio
+# Jeeyan Mhajan — Curiosity in motion
 
-A buildless, responsive portfolio with a scroll-opening CSS 3D laptop, five interactive profile tabs, GSAP motion, project filters, native accessible case-study dialogs, and a downloadable resume.
+An original, buildless Three.js portfolio. A closed laptop opens as visitors scroll, then its real HTML screen reveals About, Projects, Experience, Beyond Code, and Connect. The whole portfolio lives in that experience.
 
-## Local preview
+## Preview and checks
 
-From this folder run `python3 -m http.server 4173 --bind 127.0.0.1 --directory dist`, then open `http://127.0.0.1:4173`.
+Run `python3 -m http.server 4173 --bind 127.0.0.1 --directory dist`, then open `http://127.0.0.1:4173/`.
 
-No package installation or build step is required. All runtime dependencies and fonts are served locally. Hosting configuration is in `.openai/hosting.json`; preserve its project ID when updating this Site.
+No dependency install or build step is required. Runtime libraries, fonts, portrait, and resume are served locally. Preserve the existing project ID in `.openai/hosting.json`.
 
-## Editing
+Checks:
+- `node scripts/check.mjs`
+- `node --check dist/app.js`
+- `node --check dist/laptop.js`
+- `node --check dist/laptop-scene.js`
+- `git diff --check`
 
-- `dist/index.html`: profile, project cards, experience, contact details, metadata.
-- `dist/app.js`: authored case studies and UI interactions.
-- `dist/laptop.js`: one reversible scroll timeline, laptop hinge/camera choreography, tab selection, keyboard navigation, responsive screen placement, and cleanup.
-- `dist/laptop.css`: original CSS 3D laptop hardware, desktop screen interface, and readable mobile screen-focus layout.
-- `dist/cinematic.css`: Hubtown-inspired midnight palette and interface framing.
-- `dist/styles.css`: typography, visual design, responsive layouts.
-- `dist/assets/`: portrait, original resume, self-hosted fonts, and pinned runtime libraries.
+## Architecture and motion
 
-## Content sources and boundaries
+- `dist/index.html`: semantic profile content, five linked tabpanels, six case-study entry points, contact links.
+- `dist/laptop-scene.js`: procedural Three.js laptop, studio reflection environment, lights, contact shadow, projected screen alignment, resizing, resource disposal.
+- `dist/laptop.js`: one reversible GSAP ScrollTrigger timeline, tab and focus state, anchors/history, static mode, mobile screen transition, failure handling.
+- `dist/app.js`: sourced case studies, native dialogs, and session-persisted motion preferences.
+- `dist/laptop.css`: typography, charcoal/pale technical environments, real screen interface, responsive and fallback views.
 
-Prepared October 12, 2026 from the supplied resume, Jeeyan's LinkedIn profile and authored project posts, and public GitHub repositories:
+The camera orbits during opening, then settles into steady reading compositions. Projects and Experience use a pale technical scene with fine geometry edges; Beyond Code returns to the dark palette. Connect ends with a pullback to the complete laptop. All parts remain attached; only the lid hinges.
 
+The HTML screen is projected through the same world, view, and perspective matrices as the WebGL display. Text remains selectable and controls remain native DOM elements. Phones and narrow tablets transition from the opening model to a readable full-width screen. No screen content is baked into a texture.
+
+No automatic camera drift, wheel interception, scroll snapping, or perpetual renderer loop is used. Scrolling controls a normalized timeline; rendering happens only when the scene changes. Initial model geometry is approximately 3,900 triangles. Dark scenes measured 21 draw calls, with extra technical edge passes in pale scenes. The two pinned Three.js modules total approximately 720 KB before compression, with no downloaded model or HDR image. Pixel ratio is capped at 1.75 on desktop and 1.25 on narrow screens.
+
+## Accessibility and fallback
+
+The five tabs support click, ArrowLeft/ArrowRight, Home, and End. Inactive panels are hidden, and the screen becomes interactive when the laptop is open. Direct section anchors select their tab. Native project dialogs trap focus, support Escape, and return focus to the originating button. Long content scrolls inside the screen with normal scroll chaining.
+
+The manual static-view toggle and `prefers-reduced-motion` show an open laptop without scroll choreography. WebGL initialization failure or context loss uses a static HTML reading view. The same fallback is directly available at `?view=static`. Without JavaScript, all five semantic content panels remain in the document. The portrait, resume, and profile links remain ordinary local or external links.
+
+## Content sources
+
+Prepared from the supplied resume, Jeeyan’s LinkedIn profile and project posts, and public GitHub repositories:
 - https://www.linkedin.com/in/jeeyanmhajan/
 - https://github.com/JSingh950
 - https://github.com/JSingh950/AffinityAI
 - https://github.com/JSingh950/CampusShield
 - https://github.com/JSingh950/StockMarketAI
 
-Employment dates and quantitative outcomes are based on the resume. NeuroSim Pro and the memory assistant are explicitly team hackathon prototypes, based on Jeeyan's April 2026 posts. No clinical validation, investment returns, official NJIT endorsement, or third-party testimonials are claimed. The founder title is taken from the supplied resume. Current roles should be reviewed whenever the site is updated.
+Employment dates, founder title, and quantitative outcomes are based on the resume. NeuroSim Pro and the memory assistant are explicitly team hackathon prototypes, based on Jeeyan’s April 2026 posts. No clinical validation, investment returns, official NJIT endorsement, or third-party testimonials are claimed. Current roles should be reviewed when updating the site.
 
-The portrait is Jeeyan's LinkedIn profile photo. Project visuals are original illustrations, not screenshots of the underlying products. Unseen's portfolio, KIKK case study, and 2025 project collection informed the editorial pacing and mixed typography. https://hubtown.co.in/ informed the midnight palette, fine framing, and atmospheric grid. https://animejs.com/ informed the new scroll-as-playhead presentation: a closed laptop opens, the screen powers on, and five tabs reveal About, Work, Experience, Beyond Code, and Connect. The original laptop is built from CSS 3D planes so its screen can contain actual HTML controls rather than an inaccessible texture. No reference-site code or proprietary artwork is copied. The prior `cinematic-scene.js` sculpture is retained in source history/assets but is no longer loaded by the page.
+The portrait is Jeeyan’s LinkedIn profile photo. Project illustrations and laptop geometry are original. Anime.js informed the cinematic scroll language, dark-to-light environments, technical detail, and pacing. Its model, artwork, branding, and source code were not copied. Previous CSS laptop and conventional portfolio layouts have been replaced; old standalone styling/scene files remain unreferenced and are not requested at runtime.
 
-## Motion and accessibility
+## Verification
 
-Respects `prefers-reduced-motion` and offers a session-persisted static-view toggle. The laptop uses no WebGL renderer, model download, or continuous render loop. Its lid and perspective are tied to one GSAP ScrollTrigger timeline; reverse scrolling reverses the story. On phones, the laptop opens into a larger responsive screen view. Tabs support click/tap, ArrowLeft/ArrowRight, Home, and End, with linked tabpanels and roving focus. Inactive panels are hidden and the screen is inert until it opens. Static mode collapses the long scroll sequence and preserves all tabs; full semantic profile content remains below. Native dialogs support Escape, focus trapping, and focus restoration.
+Browser QA covers desktop 1280×800, compact desktop, tablet 820×1180, phones 390×844 and 375×667, all project dialogs, keyboard tabs, natural forward/reverse scrolling, refresh at intermediate progress, responsive resizing, static-mode selection preservation, and the non-WebGL reading path. Physical low-power hardware, OS-level reduced-motion emulation, and cross-browser GPU performance were not available in this session; responsive testing is not a claim of physical-device profiling.
 
-Run `node scripts/check.mjs`, `node --check dist/app.js`, and `node --check dist/laptop.js`. Browser QA should cover natural forward/reverse scrolling, all five tabs, project dialogs, keyboard focus, static mode, mobile/tablet resizing, and content clipping. Physical low-power-device performance is not established by desktop responsive testing.
+## Dependencies and hosting
 
-## Dependencies
+- Three.js 0.182.0 — MIT, https://github.com/mrdoob/three.js
+- GSAP / ScrollTrigger 3.15.0 — https://gsap.com/standard-license/
+- DM Sans — SIL Open Font License; self-hosted font and license in assets.
 
-- Three.js 0.182.0 — retained for the prior scene, not requested at runtime by the current page; MIT, https://github.com/mrdoob/three.js
-- GSAP / ScrollTrigger 3.15.0 — GSAP standard license, https://gsap.com/standard-license/
-- DM Sans and Instrument Serif — SIL Open Font License, sourced from Google Fonts.
-
-No analytics, form backend, cookies, or external runtime API calls. Contact uses a standard email link. The included resume contains the contact details from the user's supplied PDF. The initial hosted version is owner-private; public sharing requires a separate audience change.
+No analytics, backend, audio, or external runtime service was added. Contact uses email. The supplied resume is preserved as a downloadable PDF. The existing owner-private Site and URL are reused.

@@ -4,19 +4,6 @@
   const toggle = document.querySelector('#motion-toggle');
   let paused = reduced.matches;
   try { paused = reduced.matches || sessionStorage.getItem('motion-paused') === 'true'; } catch {}
-  let animationContext;
-
-  function animatePage() {
-    animationContext?.revert();
-    if (paused || !window.gsap || !window.ScrollTrigger) return;
-    gsap.registerPlugin(ScrollTrigger);
-    animationContext = gsap.context(() => {
-      gsap.utils.toArray('.statement, .section-heading, .perspective-heading, .human-copy h2').forEach(el => {
-        gsap.from(el, { y: 28, opacity: 0, duration: .85, ease: 'power2.out',
-          scrollTrigger: { trigger: el, start: 'top 92%', once: true } });
-      });
-    });
-  }
   function setMotion(value) {
     paused = value;
     document.documentElement.classList.toggle('motion-paused', paused);
@@ -26,39 +13,10 @@
     toggle.querySelector('.motion-icon').textContent = paused ? '▷' : 'Ⅱ';
     try { sessionStorage.setItem('motion-paused', String(paused)); } catch {}
     window.dispatchEvent(new CustomEvent('motionchange', { detail: { paused } }));
-    animatePage();
   }
   toggle.addEventListener('click', () => setMotion(!paused));
   reduced.addEventListener('change', e => setMotion(e.matches));
   setMotion(paused);
-
-  const menuButton = document.querySelector('.menu-toggle');
-  const menu = document.querySelector('#mobile-menu');
-  function closeMenu() {
-    menu.hidden = true;
-    menuButton.setAttribute('aria-expanded', 'false');
-    menuButton.setAttribute('aria-label', 'Open navigation');
-  }
-  menuButton.addEventListener('click', () => {
-    const open = menu.hidden;
-    menu.hidden = !open;
-    menuButton.setAttribute('aria-expanded', String(open));
-    menuButton.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
-  });
-  menu.querySelectorAll('a').forEach(a => a.addEventListener('click', closeMenu));
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { closeMenu(); menuButton.focus(); } });
-  window.matchMedia('(min-width: 701px)').addEventListener('change', e => { if (e.matches) closeMenu(); });
-
-  const cards = [...document.querySelectorAll('.project-card')];
-  const filters = [...document.querySelectorAll('[data-filter]')];
-  filters.forEach(button => button.addEventListener('click', () => {
-    filters.forEach(filter => {
-      filter.classList.toggle('active', filter === button);
-      filter.setAttribute('aria-pressed', String(filter === button));
-    });
-    cards.forEach(card => { card.hidden = button.dataset.filter !== 'all' && !card.dataset.category.split(' ').includes(button.dataset.filter); });
-    window.ScrollTrigger?.refresh();
-  }));
 
   const projects = {
     affinity: {
@@ -140,7 +98,6 @@
     if (e.target === dialog && (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom)) dialog.close();
   });
   dialog.addEventListener('close', () => { document.body.classList.remove('modal-open'); trigger?.focus({ preventScroll: true }); });
-  document.querySelectorAll('details').forEach(detail => detail.addEventListener('toggle', () => window.ScrollTrigger?.refresh()));
   document.fonts.ready.then(() => window.ScrollTrigger?.refresh());
   document.querySelector('#year').textContent = new Date().getFullYear();
 })();
