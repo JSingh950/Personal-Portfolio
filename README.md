@@ -18,16 +18,18 @@ Checks:
 ## Architecture and motion
 
 - `dist/index.html`: semantic profile content, five linked tabpanels, six case-study entry points, contact links.
-- `dist/laptop-scene.js`: procedural Three.js laptop, studio reflection environment, lights, contact shadow, projected screen alignment, resizing, resource disposal.
+- `dist/laptop-scene.js`: procedural Three.js laptop, three-band charcoal shader, peach bevel lighting, ink contours, projected screen and hardware markers, resizing, resource disposal.
 - `dist/laptop.js`: one reversible GSAP ScrollTrigger timeline, tab and focus state, anchors/history, static mode, mobile screen transition, failure handling.
 - `dist/app.js`: sourced case studies, native dialogs, and session-persisted motion preferences.
-- `dist/laptop.css`: typography, charcoal/pale technical environments, real screen interface, responsive and fallback views.
+- `dist/laptop.css`: typography, charcoal technical environment, dark screen interface, responsive and fallback views.
 
-The camera orbits during opening, then settles into steady reading compositions. Projects and Experience use a pale technical scene with fine geometry edges; Beyond Code returns to the dark palette. Connect ends with a pullback to the complete laptop. All parts remain attached; only the lid hinges.
+The normalized timeline has an arrival at 0–10%, a closed-laptop orbit at 10–20%, and a continuous hinge opening at 20–31%. The five chapter thresholds are 31%, 43%, 55%, 67%, and 79%; 86–100% pulls back to the complete open laptop. All parts remain attached; only the lid hinges. Matte charcoal and peach remain consistent throughout.
+
+Camera pose, rig rotation, lid angle, highlight direction, grid intensity, annotations, hardware markers, and screen power are explicit timeline state. Hardware callouts follow projected model coordinates. Tab entrances derive from scroll progress, including when reversing. The chapter ruler provides keyboard-accessible shortcuts. The static mode uses the final open pose; small screens use the full-width semantic interface after opening.
 
 The HTML screen is projected through the same world, view, and perspective matrices as the WebGL display. Text remains selectable and controls remain native DOM elements. Phones and narrow tablets transition from the opening model to a readable full-width screen. No screen content is baked into a texture.
 
-No automatic camera drift, wheel interception, scroll snapping, or perpetual renderer loop is used. Scrolling controls a normalized timeline; rendering happens only when the scene changes. Initial model geometry is approximately 3,900 triangles. Dark scenes measured 21 draw calls, with extra technical edge passes in pale scenes. The two pinned Three.js modules total approximately 720 KB before compression, with no downloaded model or HDR image. Pixel ratio is capped at 1.75 on desktop and 1.25 on narrow screens.
+No automatic camera drift, wheel interception, scroll snapping, or perpetual renderer loop is used. Scrolling controls a normalized timeline; rendering happens only when the scene changes. Browser inspection measured up to 6,224 triangles and 35 draw calls, within the 6,500/35 targets. Keys, vents, speakers, and hinge collars use instancing; key outlines share one geometry. The two pinned Three.js modules total approximately 720 KB before compression, with no downloaded model or HDR image. Pixel ratio is capped at 1.75 on desktop and 1.25 on narrow screens.
 
 ## Accessibility and fallback
 
@@ -46,11 +48,13 @@ Prepared from the supplied resume, Jeeyan’s LinkedIn profile and project posts
 
 Employment dates, founder title, and quantitative outcomes are based on the resume. NeuroSim Pro and the memory assistant are explicitly team hackathon prototypes, based on Jeeyan’s April 2026 posts. No clinical validation, investment returns, official NJIT endorsement, or third-party testimonials are claimed. Current roles should be reviewed when updating the site.
 
-The portrait is Jeeyan’s LinkedIn profile photo. Project illustrations and laptop geometry are original. Anime.js informed the cinematic scroll language, dark-to-light environments, technical detail, and pacing. Its model, artwork, branding, and source code were not copied. Previous CSS laptop and conventional portfolio layouts have been replaced; old standalone styling/scene files remain unreferenced and are not requested at runtime.
+The portrait is Jeeyan’s LinkedIn profile photo. Project illustrations and laptop geometry are original. Anime.js and the supplied reference screenshots informed the cinematic scroll language, matte charcoal rendering, peach edge highlights, technical detail, and pacing. Its model, artwork, branding, and source code were not copied. Previous CSS laptop and conventional portfolio layouts have been replaced; old standalone styling/scene files remain unreferenced and are not requested at runtime.
 
 ## Verification
 
-Browser QA covers desktop 1280×800, compact desktop, tablet 820×1180, phones 390×844 and 375×667, all project dialogs, keyboard tabs, natural forward/reverse scrolling, refresh at intermediate progress, responsive resizing, static-mode selection preservation, and the non-WebGL reading path. Physical low-power hardware, OS-level reduced-motion emulation, and cross-browser GPU performance were not available in this session; responsive testing is not a claim of physical-device profiling.
+The October 20 refinement was checked at desktop 1440×900, compact desktop 1024×650, tablet 820×1180, and phone 390×844. Checks cover all six project dialogs and focus restoration, keyboard tabs, natural scrolling, refresh at intermediate progress, browser history, responsive resizing, static-mode selection preservation, and the explicit non-WebGL reading path. Structural checks cover IDs, assets, anchors, five linked tabs, six case studies, CSS blocks, syntax, and hosting configuration.
+
+Physical low-power hardware, OS-level reduced-motion emulation, an actual GPU context-loss event, and cross-browser GPU profiling were not available in this session. The equivalent static/fallback paths were exercised; no-JavaScript content and reduced-motion/context-loss handlers were inspected in source. Responsive testing is not a claim of physical-device profiling.
 
 ## Dependencies and hosting
 

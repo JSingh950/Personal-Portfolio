@@ -4,8 +4,7 @@ import * as THREE from './assets/vendor/three.module.min.js';
 export function createLaptopScene(mount, screen, onFailure) {
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.25;
+  renderer.toneMapping = THREE.NoToneMapping;
   renderer.setClearColor(0x000000, 0);
   mount.append(renderer.domElement);
   const scene = new THREE.Scene();
@@ -14,12 +13,35 @@ export function createLaptopScene(mount, screen, onFailure) {
   scene.add(rig);
   const owned = new Set();
   const own = value => (owned.add(value), value);
-  const metal = own(new THREE.MeshStandardMaterial({ color: 0x797c87, metalness: .92, roughness: .2 }));
-  const edge = own(new THREE.MeshStandardMaterial({ color: 0xd4d7df, metalness: .95, roughness: .17 }));
-  const dark = own(new THREE.MeshStandardMaterial({ color: 0x111217, metalness: .35, roughness: .32 }));
-  const keyMaterial = own(new THREE.MeshStandardMaterial({ color: 0x202126, metalness: .15, roughness: .46 }));
-  const trackMaterial = own(new THREE.MeshStandardMaterial({ color: 0x92959f, metalness: .8, roughness: .32 }));
-  const glass = own(new THREE.MeshStandardMaterial({ color: 0x101017, metalness: .05, roughness: .2, emissive: 0x36303c, emissiveIntensity: .1 }));
+  // A three-band illustration shader: matte planes, ink contours, hard peach light.
+  // Retaining Three's normal/instancing chunks keeps the hardware in a single rig.
+  const lightDirection = { value: new THREE.Vector3() };
+  const worldLight = new THREE.Vector3(-.62, .72, .31).normalize();
+  function technicalMaterial(color, highlight = 1) {
+    const material = own(new THREE.MeshToonMaterial({ color }));
+    material.onBeforeCompile = shader => {
+      shader.uniforms.technicalLight = lightDirection;
+      shader.uniforms.technicalPeach = { value: new THREE.Color(0xffc5a6) };
+      shader.uniforms.technicalHighlight = { value: highlight };
+      shader.fragmentShader = `uniform vec3 technicalLight;\nuniform vec3 technicalPeach;\nuniform float technicalHighlight;\n${shader.fragmentShader}`;
+      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+        float facingLight = dot(normal, technicalLight);
+        float band = facingLight > 0.35 ? 1.0 : (facingLight > -0.3 ? 0.76 : 0.48);
+        // Only bevel normals facing the key direction enter the peach band.
+        float highlight = smoothstep(0.90, 0.915, facingLight) * technicalHighlight;
+        outgoingLight = mix(diffuseColor.rgb * band, technicalPeach, highlight);
+        #include <opaque_fragment>
+      `);
+    };
+    material.customProgramCacheKey = () => 'technical-cel-v1';
+    return material;
+  }
+  const metal = technicalMaterial(0x494543);
+  const edge = technicalMaterial(0x56504d);
+  const dark = technicalMaterial(0x242322, .08);
+  const keyMaterial = technicalMaterial(0x44403d, .16);
+  const trackMaterial = technicalMaterial(0x4f4a46, .3);
+  const glass = own(new THREE.MeshBasicMaterial({ color: 0x181817 }));
 
   function panel(w, h, depth, radius, material, parent, x = 0, y = 0, z = 0) {
     const s = new THREE.Shape(), a = -w / 2, b = -h / 2, r = radius;
@@ -27,7 +49,7 @@ export function createLaptopScene(mount, screen, onFailure) {
     s.lineTo(a + w, b + h - r); s.quadraticCurveTo(a + w, b + h, a + w - r, b + h);
     s.lineTo(a + r, b + h); s.quadraticCurveTo(a, b + h, a, b + h - r);
     s.lineTo(a, b + r); s.quadraticCurveTo(a, b, a + r, b);
-    const geometry = own(new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelSegments: 2, steps: 1, bevelSize: .016, bevelThickness: .014, curveSegments: 5 }));
+    const geometry = own(new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelSegments: 2, steps: 1, bevelSize: .022, bevelThickness: .014, curveSegments: 5 }));
     geometry.translate(0, 0, -depth / 2);
     const mesh = new THREE.Mesh(geometry, material);
     mesh.position.set(x, y, z); parent.add(mesh); return mesh;
@@ -47,7 +69,7 @@ export function createLaptopScene(mount, screen, onFailure) {
   }
   rig.add(keys);
   const keyCanvas = document.createElement('canvas'); keyCanvas.width = 1024; keyCanvas.height = 512;
-  const keyContext = keyCanvas.getContext('2d'); keyContext.fillStyle = '#a1a2af'; keyContext.font = '16px monospace'; keyContext.textAlign = 'center'; keyContext.textBaseline = 'middle';
+  const keyContext = keyCanvas.getContext('2d'); keyContext.fillStyle = '#c1aba0'; keyContext.font = '16px monospace'; keyContext.textAlign = 'center'; keyContext.textBaseline = 'middle';
   const legends = ['esc 1 2 3 4 5 6 7 8 9 0 - = ⌫', '⇥ Q W E R T Y U I O P [ ] |', '⇪ A S D F G H J K L ; \' ↵ ↵', '⇧ Z X C V B N M , . / ⇧ ↑ ⇧', 'fn ⌃ ⌥ ⌘ · · · · · · ⌘ ← ↓ →'];
   legends.forEach((row, r) => row.split(' ').forEach((letter, c) => {
     keyContext.fillText(letter, ((c - 6.5) * .372 / 5.48 + .5) * 1024, ((-.71 + r * .35) / 1.94 + .5) * 512);
@@ -91,42 +113,57 @@ export function createLaptopScene(mount, screen, onFailure) {
     ctx.font = `400 ${size * .46}px Arial`; ctx.fillText(text, size / 2, size / 2);
     const texture = own(new THREE.CanvasTexture(canvas)); texture.colorSpace = THREE.SRGBColorSpace; return texture;
   }
-  const logo = new THREE.Mesh(own(new THREE.PlaneGeometry(.95, .95)), own(new THREE.MeshStandardMaterial({ map: textTexture('jm', '#aeb0be'), transparent: true, metalness: .75, roughness: .25, depthWrite: false })));
+  const logo = new THREE.Mesh(own(new THREE.PlaneGeometry(.95, .95)), own(new THREE.MeshBasicMaterial({ map: textTexture('jm', '#b49a8c'), transparent: true, depthWrite: false })));
   logo.rotation.set(0, Math.PI, Math.PI); logo.position.set(0, 2.03, -.105); lid.add(logo);
   const led = new THREE.Mesh(own(new THREE.PlaneGeometry(.35, .012)), own(new THREE.MeshBasicMaterial({ color: 0xe7a589 })));
   led.position.set(0, -.012, 2.096); rig.add(led);
-  const outlineMaterial = own(new THREE.LineBasicMaterial({ color:0x665e56, transparent:true, opacity:0 }));
+  // A narrow warm bevel on the light-facing side stays legible in the closed pose.
+  const peach = own(new THREE.MeshBasicMaterial({ color: 0xffc5a6 }));
+  const bevelLight = new THREE.Mesh(own(new THREE.BoxGeometry(.018, 3.61, .014)), peach);
+  bevelLight.position.set(-3.198, 2.03, -.09); lid.add(bevelLight);
+  const cornerLight = new THREE.Mesh(own(new THREE.BoxGeometry(.64, .022, .018)), peach);
+  cornerLight.position.set(-2.68, 3.993, -.098); lid.add(cornerLight);
+  const outlineMaterial = own(new THREE.LineBasicMaterial({ color:0x171716, transparent:true, opacity:.95 }));
   const outlines = [];
   rig.traverse(object => { if (object.geometry?.type === 'ExtrudeGeometry') outlines.push(object); });
-  const technicalEdges = outlines.map(object => {
+  outlines.forEach(object => {
     const lines = new THREE.LineSegments(own(new THREE.EdgesGeometry(object.geometry, 30)), outlineMaterial);
-    lines.visible = false; object.add(lines); return lines;
+    object.add(lines);
   });
-
-  const ambient = new THREE.HemisphereLight(0xe4e7ff, 0x776357, 2.2); scene.add(ambient);
-  const keyLight = new THREE.DirectionalLight(0xf4edff, 4.5); keyLight.position.set(-4, 7, 5); scene.add(keyLight);
-  const rim = new THREE.DirectionalLight(0xbcc9ff, 3.5); rim.position.set(5, 4, -4); scene.add(rim);
-  const warm = new THREE.DirectionalLight(0xffad86, 2); warm.position.set(-5, 0, 2); scene.add(warm);
-
-  // A generated studio environment produces metallic reflections without remote HDR assets.
-  const studio = new THREE.Scene(); studio.background = new THREE.Color(0x36323c);
-  const studioGeometry = new THREE.PlaneGeometry(12, 8);
-  const studioMaterials = [];
-  for (const [x, y, z, color, scale] of [[0, 8, 0, 0xffffff, 1], [-8, 2, 2, 0xe9e7ff, 1], [8, 1, -2, 0x8c98be, .7], [0, 0, -10, 0xffc09c, .5]]) {
-    const material = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }); studioMaterials.push(material);
-    const softbox = new THREE.Mesh(studioGeometry, material); softbox.position.set(x, y, z); softbox.lookAt(0, 0, 0); softbox.scale.setScalar(scale); studio.add(softbox);
+  // Batch key outlines into one line draw instead of seventy separate objects.
+  const keyEdges = own(new THREE.EdgesGeometry(keyGeo));
+  const keyEdgePositions = keyEdges.attributes.position.array;
+  const inkPositions = [];
+  for (let row = 0; row < 5; row++) for (let col = 0; col < 14; col++) {
+    for (let i = 0; i < keyEdgePositions.length; i += 3) {
+      inkPositions.push(keyEdgePositions[i] + (col - 6.5) * .372, keyEdgePositions[i + 1] + .174, keyEdgePositions[i + 2] - 1.23 + row * .35);
+    }
   }
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const environment = pmrem.fromScene(studio, .02, .1, 100); scene.environment = environment.texture;
-  pmrem.dispose(); studioGeometry.dispose(); studioMaterials.forEach(m => m.dispose());
+  const inkGeometry = own(new THREE.BufferGeometry());
+  inkGeometry.setAttribute('position', new THREE.Float32BufferAttribute(inkPositions, 3));
+  rig.add(new THREE.LineSegments(inkGeometry, outlineMaterial));
 
-  const shadowCanvas = document.createElement('canvas'); shadowCanvas.width = 128; shadowCanvas.height = 128;
-  const shadowContext = shadowCanvas.getContext('2d');
-  const gradient = shadowContext.createRadialGradient(64, 64, 4, 64, 64, 64);
-  gradient.addColorStop(0, 'rgba(0,0,0,.42)'); gradient.addColorStop(.45, 'rgba(0,0,0,.24)'); gradient.addColorStop(1, 'rgba(0,0,0,0)');
-  shadowContext.fillStyle = gradient; shadowContext.fillRect(0, 0, 128, 128);
-  const shadow = new THREE.Mesh(own(new THREE.PlaneGeometry(10.8, 7.5)), own(new THREE.MeshBasicMaterial({ map: own(new THREE.CanvasTexture(shadowCanvas)), transparent: true, depthWrite: false, opacity: .8 })));
-  shadow.rotation.x = -Math.PI / 2; shadow.position.y = -.55; scene.add(shadow);
+  // Small structural details give the intact machine a technical-drawing rhythm.
+  const collarGeometry = own(new THREE.CylinderGeometry(.119, .119, .035, 16));
+  const collars = new THREE.InstancedMesh(collarGeometry, keyMaterial, 28);
+  for (let i = 0; i < 28; i++) {
+    dummy.position.set((i - 13.5) * .197, .16, -1.92);
+    dummy.rotation.set(0, 0, Math.PI / 2); dummy.updateMatrix(); collars.setMatrixAt(i, dummy.matrix);
+  }
+  rig.add(collars);
+
+  const vents = new THREE.InstancedMesh(own(new THREE.BoxGeometry(.08, .018, .22)), dark, 40);
+  for (let i = 0; i < 40; i++) {
+    dummy.position.set((i - 19.5) * .135, .124, -1.73);
+    dummy.rotation.set(0, 0, 0); dummy.updateMatrix(); vents.setMatrixAt(i, dummy.matrix);
+  }
+  rig.add(vents);
+
+  const boot = new THREE.Mesh(own(new THREE.PlaneGeometry(.58, .58)), own(new THREE.MeshBasicMaterial({ map:textTexture('jm', '#ffc5a6'), transparent:true, depthWrite:false, opacity:0 })));
+  boot.position.set(0, 2.03, .088); lid.add(boot);
+  const shellMarker = mount.parentElement.querySelector('.shell-marker');
+  const hingeMarker = mount.parentElement.querySelector('.hinge-marker');
+  const markerPoint = new THREE.Vector3();
 
   let width = 1, height = 1, mobile = false, disposed = false;
   const target = new THREE.Vector3();
@@ -149,14 +186,21 @@ export function createLaptopScene(mount, screen, onFailure) {
     const aspectDistance = Math.max(1, 1.35 / camera.aspect);
     camera.position.set(state.cx, state.cy, state.cz * aspectDistance);
     target.set(state.tx, state.ty, 0); camera.lookAt(target); camera.updateMatrixWorld();
-    ambient.intensity = 2.2 + state.light * .7;
-    outlineMaterial.opacity = state.light * .38;
-    technicalEdges.forEach(lines => { lines.visible = state.light > .01; });
-    warm.intensity = 2 - state.light * 1.2;
-    renderer.toneMappingExposure = 1.2 + state.light * .12;
-    shadow.position.x = state.x; shadow.material.opacity = .45 + state.light * .24;
-    glass.emissiveIntensity = showScreen ? .55 : .08;
+    lightDirection.value.copy(worldLight).applyAxisAngle(THREE.Object3D.DEFAULT_UP, state.highlight).transformDirection(camera.matrixWorldInverse);
+    glass.color.setRGB(.008 + state.screenPower * .006, .008 + state.screenPower * .005, .007 + state.screenPower * .004);
+    boot.visible = !showScreen && state.screenPower > 0;
+    boot.material.opacity = state.screenPower;
     scene.updateMatrixWorld(true);
+    if (state.markers > 0 && !mobile) {
+      function placeMarker(element, parent, x, y, z) {
+        markerPoint.set(x, y, z).applyMatrix4(parent.matrixWorld).project(camera);
+        const px = Math.max(28, Math.min(width - 190, (markerPoint.x + 1) * width / 2));
+        const py = Math.max(125, Math.min(height - 175, (1 - markerPoint.y) * height / 2));
+        element.style.transform = `translate3d(${px}px,${py}px,0)`;
+      }
+      placeMarker(shellMarker, lid, -2.8, 3.6, -.1);
+      placeMarker(hingeMarker, rig, 2.8, .2, -1.9);
+    }
     if (!screenFocus) {
       projection.copy(pixelToViewport).multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse).multiply(lid.matrixWorld).multiply(pixelToScreen);
       const e = projection.elements, divisor = e[15];
@@ -169,6 +213,7 @@ export function createLaptopScene(mount, screen, onFailure) {
     mount.dataset.drawCalls = renderer.info.render.calls;
     mount.dataset.triangles = renderer.info.render.triangles;
     mount.dataset.pixelRatio = renderer.getPixelRatio();
+    mount.dataset.lidDegrees = ((Math.PI / 2 - state.lid) * 180 / Math.PI).toFixed(1);
   }
   function contextLost(event) { event.preventDefault(); onFailure(); }
   renderer.domElement.addEventListener('webglcontextlost', contextLost);
@@ -178,7 +223,7 @@ export function createLaptopScene(mount, screen, onFailure) {
     dispose() {
       if (disposed) return; disposed = true;
       renderer.domElement.removeEventListener('webglcontextlost', contextLost);
-      keys.dispose(); speakers.dispose(); owned.forEach(value => value.dispose()); environment.dispose();
+      keys.dispose(); speakers.dispose(); collars.dispose(); vents.dispose(); owned.forEach(value => value.dispose());
       renderer.dispose(); renderer.domElement.remove();
     }
   };
