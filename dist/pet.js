@@ -1,5 +1,5 @@
 import { createPetSprite } from './pet-sprite.js?v=cloth-motion';
-import { createPetPortrait } from './pet-portrait.js?v=natural-wave';
+import { createPetPortrait } from './pet-portrait.js?v=connected-wave';
 
 (async () => {
   const pet = document.querySelector('.site-pet');
@@ -74,17 +74,17 @@ import { createPetPortrait } from './pet-portrait.js?v=natural-wave';
   }
 
   function wave() {
-    const lift = (ms) => smooth(ms / 520) * (1 - smooth((ms - 1460) / 620));
+    const lift = (ms) => smooth(ms / 565) * (1 - smooth((ms - 1410) / 655));
     animate(2180, (ms, delayed) => {
       const raised = lift(ms);
-      const wristBeat = Math.sin((ms - 550) * Math.PI * 2 / 445);
-      const greeting = smooth((ms - 520) / 185) * (1 - smooth((ms - 1220) / 240));
+      const wristBeat = Math.sin((ms - 580) * Math.PI * 2 / 420);
+      const greeting = smooth((ms - 555) / 165) * (1 - smooth((ms - 1160) / 255));
       const follow = lift(delayed);
       return {
         waveAngle: canvas.height === 90
           ? (raised > .13 ? 2.25 * (1 - raised) + .1 * wristBeat * greeting : null)
-          : (raised > .002 ? (2.72 + .06 * wristBeat * greeting) * raised : null),
-        wrist: .12 * (raised - follow) + .19 * wristBeat * greeting,
+          : (raised > .002 ? (2.30 + .10 * wristBeat * greeting) * raised : null),
+        wrist: .07 * (raised - follow) + .13 * wristBeat * greeting,
         sway: -1.25 * follow,
         bob: -.85 * follow,
         fabric: 3 * (raised - follow) + .45 * wristBeat * greeting
