@@ -1,22 +1,13 @@
 (() => {
   'use strict';
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const toggle = document.querySelector('#motion-toggle');
-  let paused = reduced.matches;
-  try { paused = reduced.matches || sessionStorage.getItem('motion-paused') === 'true'; } catch {}
-  function setMotion(value) {
-    paused = value;
+  function setMotion(paused) {
     document.documentElement.classList.toggle('motion-paused', paused);
     document.body.classList.toggle('motion-paused', paused);
-    toggle.setAttribute('aria-pressed', String(paused));
-    toggle.querySelector('.motion-label').textContent = paused ? 'Enable scroll story' : 'Use static view';
-    toggle.querySelector('.motion-icon').textContent = paused ? '▷' : 'Ⅱ';
-    try { sessionStorage.setItem('motion-paused', String(paused)); } catch {}
     window.dispatchEvent(new CustomEvent('motionchange', { detail: { paused } }));
   }
-  toggle.addEventListener('click', () => setMotion(!paused));
   reduced.addEventListener('change', e => setMotion(e.matches));
-  setMotion(paused);
+  setMotion(reduced.matches);
 
   const projects = {
     affinity: {

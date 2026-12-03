@@ -10,16 +10,15 @@
   const names = ['ABOUT', 'PROJECTS', 'EXPERIENCE', 'BEYOND CODE', 'CONNECT'];
   const captions = ['Technical by training.\nHuman at the core.', 'Ideas become useful\nwhen you build them.', 'Different rooms.\nA wider perspective.', 'People make the\nwork meaningful.', 'Good things start\nwith a conversation.'];
   const caption = document.querySelector('#chapter-caption'), chapterNumber = document.querySelector('#chapter-number');
-  const count = document.querySelector('#os-page-count'), percent = document.querySelector('#story-percent');
-  const scrollLabel = document.querySelector('#story-scroll-label'), next = document.querySelector('[data-next-chapter]');
-  const annotation = document.querySelector('.chapter-annotation'), sceneCaption = document.querySelector('.scene-caption');
-  const grid = document.querySelector('.scene-grid'), ruler = document.querySelector('.progress-ruler i');
+  const count = document.querySelector('#os-page-count');
+  const aboutLink = document.querySelector('.site-header a[href="#about"]');
+  const annotation = document.querySelector('.chapter-annotation');
+  const grid = document.querySelector('.scene-grid');
   const hardwareOverlay = document.querySelector('.hardware-overlay'), hingeValue = document.querySelector('#hinge-value');
-  const chapterStops = [...document.querySelectorAll('[data-chapter-stop]')];
   let selected = 0, scene, timeline, context, staticMode = true, failed = false, disposed = false;
   let manualTab = null, lastScroll = window.scrollY, resizeFrame, drawFrame, configuring = false;
   let mobile = window.innerWidth <= 900, lastWidth = window.innerWidth, lastHeight = window.innerHeight;
-  const initial = { p:0, x:2.3, y:.95, rx:.24, ry:-.34, rz:-.38, lid:1.53, cx:6.3, cy:8.8, cz:12.6, tx:0, ty:.7,
+  const initial = { p:0, x:0, y:0, rx:.24, ry:-.34, rz:-.38, lid:1.53, cx:6.3, cy:8.8, cz:12.6, tx:0, ty:.15,
     highlight:-.1, grid:0, annotations:0, markers:0, screenPower:0 };
   const reading = { x:0, y:0, rx:0, ry:0, rz:0, lid:-.1, cx:.2, cy:4, cz:7.9, tx:0, ty:2.6,
     highlight:0, grid:.2, annotations:1, markers:0, screenPower:1 };
@@ -50,7 +49,7 @@
     if (staticMode) state.p = p;
     const ready = staticMode || p >= .31;
     const focused = mobile && ready;
-    if (!ready && screen.contains(document.activeElement)) next.focus({ preventScroll:true });
+    if (!ready && screen.contains(document.activeElement)) aboutLink.focus({ preventScroll:true });
     body.classList.toggle('screen-focus', focused);
     screen.classList.toggle('is-ready', ready); screen.inert = !ready;
     screen.style.opacity = ready ? state.screenPower : 0;
@@ -59,11 +58,6 @@
       let index = 0; starts.forEach((value, i) => { if (p >= value) index = i; });
       if (index !== selected) selectTab(index);
     }
-    sceneCaption.style.opacity = staticMode ? 0 : 1 - smooth((p - .26) / .05);
-    const progress = staticMode ? (selected + 1) / 5 : p;
-    percent.textContent = `${Math.round(progress * 100).toString().padStart(2, '0')}%`;
-    ruler.style.transform = `scaleX(${progress})`;
-    scrollLabel.textContent = staticMode ? 'EXPLORE THE TABS' : p >= .86 ? 'LET’S BUILD SOMETHING' : ready ? names[selected] : p >= .2 ? 'OPENING YOUR WORLD' : p >= .1 ? 'A NEW PERSPECTIVE' : 'SCROLL TO OPEN';
     chapterNumber.textContent = `${String(selected + 1).padStart(2, '0')} — ${names[selected]}`;
     caption.textContent = captions[selected];
     caption.style.whiteSpace = 'pre-line';
@@ -71,15 +65,10 @@
     hardwareOverlay.style.opacity = staticMode || mobile ? 0 : state.markers;
     hardwareOverlay.style.setProperty('--line-reveal', state.markers);
     hingeValue.textContent = `${Math.round((Math.PI / 2 - state.lid) * 180 / Math.PI).toString().padStart(3, '0')}°`;
-    chapterStops.forEach((stop, i) => {
-      if (ready && selected === i) stop.setAttribute('aria-current', 'step');
-      else stop.removeAttribute('aria-current');
-    });
     // Entrance state is derived from scroll, so reversing restores it exactly.
     const entrance = staticMode || manualTab !== null ? 1 : smooth((p - starts[selected]) / .018);
     panels[selected].style.opacity = entrance;
     panels[selected].style.transform = `translateY(${8 * (1 - entrance)}px)`;
-    next.innerHTML = `${!ready ? 'Enter' : selected === 4 ? 'Back to start' : 'Next chapter'} <span aria-hidden="true">${selected === 4 && ready ? '↑' : '↘'}</span>`;
     grid.style.opacity = state.grid;
     story.dataset.progress = p.toFixed(3);
     story.dataset.phase = staticMode ? 'static' : p < .1 ? 'arrival' : p < .2 ? 'orbit' : p < .31 ? 'opening' : p < .86 ? 'chapters' : 'finale';
@@ -128,7 +117,7 @@
     }
     window.gsap.registerPlugin(window.ScrollTrigger);
     const phone = window.innerWidth <= 700;
-    if (mobile) Object.assign(state, { x:0, y:phone ? -2.8 : -2.1, cx:3, cy:6.5, cz:phone ? 9.5 : 12, ty:0, rz:-.2 });
+    if (mobile) Object.assign(state, { cx:3, cy:6.5, cz:phone ? 9.5 : 12, rz:-.2 });
     context = gsap.context(() => {
       timeline = gsap.timeline({
         defaults: { ease:'sine.inOut' }, onUpdate:paint,
@@ -172,12 +161,10 @@
       if (target !== undefined) { event.preventDefault(); goTo(target, true, true); }
     });
   });
-  chapterStops.forEach((stop, index) => listen(stop, 'click', () => goTo(index, true, true)));
   document.querySelectorAll('a[href^="#"]').forEach(link => listen(link, 'click', event => {
     const hash = link.getAttribute('href').slice(1), index = ids.indexOf(hash);
     if (index >= 0 || hash === 'home') { event.preventDefault(); goTo(index, true, true); }
   }));
-  listen(next, 'click', () => goTo(screen.inert ? 0 : selected === 4 ? -1 : selected + 1, true, true));
   listen(window, 'scroll', () => {
     if (configuring || staticMode) return;
     if (Math.abs(window.scrollY - lastScroll) > 6) manualTab = null;
