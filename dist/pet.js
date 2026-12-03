@@ -1,5 +1,7 @@
 import { createPetSprite } from './pet-sprite.js?v=cloth-motion';
 import { createPetPortrait } from './pet-portrait.js?v=connected-wave';
+import { createPetAtlas } from './pet-atlas.js';
+import { clipFrame, clips, sampleClip, smooth } from './pet-poses.js';
 
 (async () => {
   const pet = document.querySelector('.site-pet');
@@ -11,7 +13,8 @@ import { createPetPortrait } from './pet-portrait.js?v=connected-wave';
   const audio = new Audio();
   let greetingTimer;
   const canvas = pet.querySelector('canvas');
-  const draw = await createPetPortrait(canvas).catch(() => {
+  const atlas = await createPetAtlas(canvas).catch(() => null);
+  const draw = atlas ? null : await createPetPortrait(canvas).catch(() => {
     canvas.width = 84;
     canvas.height = 90;
     return createPetSprite(canvas);
@@ -23,10 +26,22 @@ import { createPetPortrait } from './pet-portrait.js?v=connected-wave';
   let speaking = false;
   let autoGreeting = false;
   let pose = {};
+  let frame = null;
   let mouth = 0;
   let voiceLevel = 0;
   let position = 0;
-  const render = () => draw({ ...pose, speaking: speaking && mouth > 0, mouth });
+  function render() {
+    if (atlas) {
+      atlas(frame ?? { row: clips.speech.row, column: mouth }, mouth);
+      return;
+    }
+    draw({
+      ...pose,
+      waveAngle: canvas.height === 90 ? pose.fallbackWaveAngle : pose.waveAngle,
+      speaking: speaking && mouth > 0,
+      mouth
+    });
+  }
 
   function moveTo(distance) {
     position = Math.min(distance, travelLimit());
@@ -41,73 +56,45 @@ import { createPetPortrait } from './pet-portrait.js?v=connected-wave';
     cancelAnimationFrame(motionFrame);
     motionFrame = undefined;
     pose = {};
+    frame = null;
   }
 
-  const smooth = (value) => {
-    const t = Math.min(1, Math.max(0, value));
-    return t * t * (3 - 2 * t);
-  };
-
-  function animate(duration, sample) {
+  function animate(clipName, travel) {
+    const { duration } = clips[clipName];
     if (reducedMotion.matches || document.hidden) return;
     clearMotion();
     const start = performance.now();
     let lastPaint = -Infinity;
-    function frame(now) {
+    function tick(now) {
       const elapsed = now - start;
       if (elapsed >= duration || document.hidden) {
-        if (!document.hidden) pose = sample(duration, duration);
-        if (pose.distance !== undefined) moveTo(pose.distance);
+        if (!document.hidden && travel) moveTo(travel(1));
         clearMotion();
         render();
         return;
       }
       if (elapsed - lastPaint >= 1000 / 42) {
-        pose = sample(Math.max(0, elapsed), Math.max(0, elapsed - 85));
-        if (pose.distance !== undefined) moveTo(pose.distance);
+        const time = Math.max(0, elapsed);
+        pose = sampleClip(clipName, time);
+        frame = clipFrame(clipName, time);
+        if (travel) {
+          pose.distance = travel(time / duration);
+          moveTo(pose.distance);
+        }
         render();
         lastPaint = elapsed;
       }
-      motionFrame = requestAnimationFrame(frame);
+      motionFrame = requestAnimationFrame(tick);
     }
-    motionFrame = requestAnimationFrame(frame);
+    motionFrame = requestAnimationFrame(tick);
   }
 
   function wave() {
-    // Codex greeting cadence: neutral, raised, turned out, then neutral.
-    // Ease into each pose while keeping its 140 ms beat and 280 ms settle.
-    const beat = 140;
-    const lift = (ms) => smooth((ms - beat) / 108) *
-      (1 - smooth((ms - 3 * beat) / 172));
-    animate(5 * beat, (ms) => {
-      const raised = lift(ms);
-      const turnedOut = smooth((ms - 2 * beat) / 105);
-      const follow = lift(ms - 48);
-      return {
-        waveAngle: canvas.height === 90
-          ? (raised > .13 ? 2.25 * (1 - raised) + .12 * turnedOut : null)
-          : (raised > .002 ? (2.52 - .15 * turnedOut) * raised : null),
-        wrist: (0.10 - .28 * turnedOut) * raised,
-        sway: -.7 * follow,
-        bob: -.45 * follow,
-        fabric: 2.2 * (raised - follow)
-      };
-    });
+    animate('wave');
   }
 
   function shiftStance() {
-    animate(1120, (ms, delayed) => {
-      const stride = Math.sin(ms / 1030 * 2 * Math.PI);
-      const follow = Math.sin(delayed / 1030 * 2 * Math.PI);
-      const settle = 1 - smooth((ms - 880) / 150);
-      return {
-        sway: 5 * stride * settle,
-        bob: -1.5 * Math.abs(stride) * settle,
-        step: Math.abs(stride) > .55 && settle > .5 ? Math.sign(stride) : 0,
-        stride: stride * settle,
-        fabric: 4 * (stride - follow) * settle
-      };
-    });
+    animate('stance');
   }
 
   function walk() {
@@ -118,22 +105,7 @@ import { createPetPortrait } from './pet-portrait.js?v=connected-wave';
     }
     const from = position;
     const to = from > limit / 2 ? 0 : limit;
-    const direction = Math.sign(to - from);
-    const duration = 1650;
-    animate(duration, (ms, delayed) => {
-      const t = ms / duration;
-      const envelope = Math.min(smooth(t * 6), smooth((1 - t) * 6));
-      const gait = Math.sin(ms / 270 * Math.PI);
-      const trailing = Math.sin(delayed / 270 * Math.PI);
-      return {
-        distance: from + (to - from) * smooth(t),
-        stride: gait * envelope * direction,
-        step: Math.abs(gait) > .6 ? Math.sign(gait) * direction : 0,
-        bob: -2 * Math.abs(gait) * envelope,
-        sway: direction * 2 * envelope,
-        fabric: 3.5 * (gait - trailing) * envelope
-      };
-    });
+    animate(to > from ? 'walk-left' : 'walk-right', progress => from + (to - from) * smooth(progress));
   }
 
   function setOpen(open) {
@@ -263,10 +235,7 @@ import { createPetPortrait } from './pet-portrait.js?v=connected-wave';
       if (bubble.hidden) walk();
       else shiftStance();
     } else {
-      animate(720, (ms, delayed) => ({
-        bob: -1.5 * Math.sin(ms / 720 * Math.PI),
-        fabric: 1.8 * Math.sin(delayed / 720 * Math.PI)
-      }));
+      animate('idle');
     }
   }, 3700);
   let firstVisit = true;
