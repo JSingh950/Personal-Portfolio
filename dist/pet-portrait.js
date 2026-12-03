@@ -132,7 +132,8 @@ export async function createPetPortrait(canvas) {
         if (waveAngle !== null && sourceY >= 80 && sourceX < sleeveEdge) continue;
         const from = (sourceY * width + sourceX) * 4;
         if (!pixels[from + 3]) continue;
-        const openMouth = mouth && sourceY === 32 && sourceX >= 46 && sourceX <= 50;
+        const openMouth = mouth > 0 && sourceY >= 32 && sourceY < 32 + mouth &&
+          sourceX >= 46 && sourceX <= 50;
         output[to] = openMouth ? 36 : pixels[from];
         output[to + 1] = openMouth ? 24 : pixels[from + 1];
         output[to + 2] = openMouth ? 21 : pixels[from + 2];

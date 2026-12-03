@@ -1,5 +1,5 @@
 import { createPetSprite } from './pet-sprite.js?v=cloth-motion';
-import { createPetPortrait } from './pet-portrait.js?v=tailored-sprite';
+import { createPetPortrait } from './pet-portrait.js?v=voice-and-walk';
 
 (async () => {
   const pet = document.querySelector('.site-pet');
@@ -18,11 +18,25 @@ import { createPetPortrait } from './pet-portrait.js?v=tailored-sprite';
   });
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let motionFrame;
-  let mouthTimer;
+  let mouthFrame;
+  let voiceContext;
+  let analyser;
+  let samples;
   let speaking = false;
   let pose = {};
-  let mouth = false;
-  const render = () => draw({ ...pose, speaking, mouth });
+  let mouth = 0;
+  let voiceLevel = 0;
+  let position = 0;
+  const render = () => draw({ ...pose, speaking: speaking && mouth > 0, mouth });
+
+  function moveTo(distance) {
+    position = Math.min(distance, travelLimit());
+    pet.style.transform = `translateX(${-position}px)`;
+  }
+
+  function travelLimit() {
+    return Math.max(0, Math.min(124, innerWidth - 270, innerWidth * .2));
+  }
 
   function clearMotion() {
     cancelAnimationFrame(motionFrame);
@@ -43,12 +57,15 @@ import { createPetPortrait } from './pet-portrait.js?v=tailored-sprite';
     function frame(now) {
       const elapsed = now - start;
       if (elapsed >= duration || document.hidden) {
+        if (!document.hidden) pose = sample(duration, duration);
+        if (pose.distance !== undefined) moveTo(pose.distance);
         clearMotion();
         render();
         return;
       }
       if (elapsed - lastPaint >= 1000 / 32) {
         pose = sample(Math.max(0, elapsed), Math.max(0, elapsed - 85));
+        if (pose.distance !== undefined) moveTo(pose.distance);
         render();
         lastPaint = elapsed;
       }
@@ -88,6 +105,32 @@ import { createPetPortrait } from './pet-portrait.js?v=tailored-sprite';
     });
   }
 
+  function walk() {
+    const limit = travelLimit();
+    if (limit < 12) {
+      shiftStance();
+      return;
+    }
+    const from = position;
+    const to = from > limit / 2 ? 0 : limit;
+    const direction = Math.sign(to - from);
+    const duration = 1650;
+    animate(duration, (ms, delayed) => {
+      const t = ms / duration;
+      const envelope = Math.min(smooth(t * 6), smooth((1 - t) * 6));
+      const gait = Math.sin(ms / 270 * Math.PI);
+      const trailing = Math.sin(delayed / 270 * Math.PI);
+      return {
+        distance: from + (to - from) * smooth(t),
+        stride: gait * envelope * direction,
+        step: Math.abs(gait) > .6 ? Math.sign(gait) * direction : 0,
+        bob: -2 * Math.abs(gait) * envelope,
+        sway: direction * 2 * envelope,
+        fabric: 3.5 * (gait - trailing) * envelope
+      };
+    });
+  }
+
   function setOpen(open) {
     clearTimeout(greetingTimer);
     bubble.hidden = !open;
@@ -95,17 +138,50 @@ import { createPetPortrait } from './pet-portrait.js?v=tailored-sprite';
     if (!open) audio.pause();
   }
 
+  function prepareVoiceMeter() {
+    const AudioGraph = window.AudioContext || window.webkitAudioContext;
+    if (!AudioGraph) return;
+    try {
+      if (!voiceContext) {
+        voiceContext = new AudioGraph();
+        analyser = voiceContext.createAnalyser();
+        analyser.fftSize = 512;
+        samples = new Float32Array(analyser.fftSize);
+        voiceContext.createMediaElementSource(audio).connect(analyser);
+        analyser.connect(voiceContext.destination);
+      }
+      voiceContext.resume().catch(() => {});
+    } catch {
+      // Browsers without analysis support can still play the greeting.
+    }
+  }
+
+  function animateMouth() {
+    if (!speaking || document.hidden || reducedMotion.matches) return;
+    analyser.getFloatTimeDomainData(samples);
+    let energy = 0;
+    for (const value of samples) energy += value * value;
+    const level = Math.sqrt(energy / samples.length);
+    const weight = level > voiceLevel ? .72 : .33;
+    voiceLevel += (level - voiceLevel) * weight;
+    const next = voiceLevel > .105 ? 2 : voiceLevel > .03 ? 1 : 0;
+    if (next !== mouth) {
+      mouth = next;
+      render();
+    }
+    mouthFrame = requestAnimationFrame(animateMouth);
+  }
+
   function setSpeaking(active) {
     speaking = active;
-    clearInterval(mouthTimer);
-    mouth = false;
-    if (active && !reducedMotion.matches) {
-      mouthTimer = setInterval(() => {
-        if (document.hidden) return;
-        mouth = !mouth;
-        render();
-      }, 150);
+    if (active) {
+      clearMotion();
+      setOpen(true);
     }
+    cancelAnimationFrame(mouthFrame);
+    mouth = 0;
+    voiceLevel = 0;
+    if (active && analyser) animateMouth();
     render();
     play.textContent = active ? 'Stop greeting' : 'Play greeting';
   }
@@ -114,6 +190,7 @@ import { createPetPortrait } from './pet-portrait.js?v=tailored-sprite';
     setOpen(bubble.hidden);
     if (!bubble.hidden) wave();
   });
+  window.addEventListener('resize', () => moveTo(Math.min(position, travelLimit())), { passive: true });
   close.addEventListener('click', () => {
     setOpen(false);
     trigger.focus();
@@ -133,6 +210,7 @@ import { createPetPortrait } from './pet-portrait.js?v=tailored-sprite';
     clearTimeout(greetingTimer);
     status.textContent = '';
     audio.currentTime = 0;
+    prepareVoiceMeter();
     try {
       await audio.play();
     } catch {
@@ -142,11 +220,17 @@ import { createPetPortrait } from './pet-portrait.js?v=tailored-sprite';
 
   reducedMotion.addEventListener('change', () => {
     clearMotion();
+    if (reducedMotion.matches) moveTo(0);
     setSpeaking(speaking);
   });
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) return;
+    if (!document.hidden) {
+      if (speaking && analyser) animateMouth();
+      return;
+    }
     clearMotion();
+    cancelAnimationFrame(mouthFrame);
+    mouth = 0;
     render();
   });
 
@@ -162,7 +246,8 @@ import { createPetPortrait } from './pet-portrait.js?v=tailored-sprite';
       return;
     }
     if (idleBeat % 3 === 0) {
-      shiftStance();
+      if (bubble.hidden) walk();
+      else shiftStance();
     } else {
       animate(720, (ms, delayed) => ({
         bob: -1.5 * Math.sin(ms / 720 * Math.PI),
