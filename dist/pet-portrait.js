@@ -40,14 +40,77 @@ export async function createPetPortrait(canvas) {
   const ctx = canvas.getContext('2d');
   const frame = ctx.createImageData(canvas.width, canvas.height);
   const insetX = (canvas.width - width) / 2;
-  const palette = {
-    outline: [7, 8, 10], shadow: [17, 17, 19], wool: [30, 31, 33],
-    fold: [40, 42, 46], cuff: [232, 231, 226],
-    skinShadow: [146, 88, 60], skin: [192, 128, 90], highlight: [222, 156, 113]
+  const shadow = [17, 17, 19, 255];
+  const elbow = { x: 8.5, y: 81 };
+  const wristJoint = { x: 13.5, y: 115.5 };
+  const armTop = 79;
+  const armWidth = 26;
+  const armHeight = 139 - armTop;
+  // Trace the dark seam between the near sleeve and the jacket at two-pixel intervals.
+  const seam = [20, 18, 17, 17, 17, 17, 17, 16, 17, 17, 17, 18,
+    18, 19, 19, 19, 19, 20, 21, 22, 24, 24, 24];
+  const handRows = [
+    '.......oskkkskkksxssso....',
+    '.......oskkkskkksxksso....',
+    '........oskkkskkskksso....',
+    '........oskkkskkskso.....',
+    '.........oskskkskso......',
+    '..........osssssso.......',
+    '...........oooooo........'
+  ];
+  const handColors = {
+    o: [10, 10, 12, 255], x: [114, 68, 47, 255],
+    s: [146, 88, 60, 255], k: [192, 128, 90, 255],
+    h: [213, 147, 108, 255]
   };
+  const arm = new Uint8ClampedArray(armWidth * armHeight * 4);
 
-  function polygon(tone, points) {
-    const [red, green, blue] = palette[tone];
+  function sleeveRight(y) {
+    const row = Math.max(0, (y - 80) / 2);
+    return Math.round(seam[Math.min(seam.length - 1, Math.round(row))]);
+  }
+
+  for (let y = armTop; y < height; y += 1) {
+    const start = y * width * 4;
+    arm.set(pixels.subarray(start, start + sleeveRight(y) * 4), (y - armTop) * armWidth * 4);
+  }
+  handRows.forEach((line, row) => {
+    [...line].forEach((key, x) => {
+      if (handColors[key]) arm.set(handColors[key], ((height + row - armTop) * armWidth + x) * 4);
+    });
+  });
+  const openPalm = [
+    '.........oskkkkso........',
+    '........oskkkkkso........',
+    '.......oskkkkkkkso.......',
+    '.......oskkhkkkkso.......',
+    '......oskkhhkkkkssoo.....',
+    '......oskhhkkkkksksso....',
+    '......oskkskkkkskksso....',
+    '......oskksskkskkssoo....',
+    '......oskkkkkkksssoo.....',
+    '......oskkkskkksso.......',
+    '......oskkkskkksso.......',
+    '......oskkkskkksso.......',
+    '......osksosksokso.......',
+    '......osko.oskokso.......',
+    '......osko.oskokso.......',
+    '.......oo..oskokso.......',
+    '...........oskokso.......',
+    '...........oskooo........',
+    '...........osko..........',
+    '...........ooo...........',
+    '.........................'
+  ];
+  const openArm = arm.slice();
+  openArm.fill(0, (118 - armTop) * armWidth * 4);
+  openPalm.forEach((line, row) => {
+    [...line].forEach((key, x) => {
+      if (handColors[key]) openArm.set(handColors[key], ((118 + row - armTop) * armWidth + x) * 4);
+    });
+  });
+
+  function groundShadow(points) {
     const minY = Math.max(0, Math.floor(Math.min(...points.map((point) => point[1]))));
     const maxY = Math.min(canvas.height, Math.ceil(Math.max(...points.map((point) => point[1]))));
     for (let y = minY; y < maxY; y += 1) {
@@ -64,60 +127,65 @@ export async function createPetPortrait(canvas) {
         const right = Math.min(canvas.width, Math.ceil(crossings[i + 1] - .5));
         for (let x = left; x < right; x += 1) {
           const pixel = (y * canvas.width + x) * 4;
-          frame.data[pixel] = red;
-          frame.data[pixel + 1] = green;
-          frame.data[pixel + 2] = blue;
-          frame.data[pixel + 3] = 255;
+          frame.data.set(shadow, pixel);
         }
       }
     }
   }
 
-  function restingHand(sway, bob, fabric) {
-    const draw = (tone, points) => polygon(tone, points.map(([x, y]) =>
-      [insetX + sway * 1.28 + fabric * .25 + x, 4 + bob + y]));
-    draw('outline', [[8, 122], [23, 122], [24, 126], [22, 130], [19, 132], [13, 132], [9, 129], [8, 126]]);
-    draw('skinShadow', [[9, 122], [22, 122], [23, 126], [21, 129], [18, 131], [13, 131], [10, 128]]);
-    draw('skin', [[11, 122], [20, 122], [21, 126], [19, 129], [14, 130], [12, 128]]);
-    draw('skinShadow', [[12, 125], [13, 125], [15, 130], [14, 130]]);
-    draw('skinShadow', [[16, 126], [17, 126], [18, 130], [17, 130]]);
-  }
-
-  function wavingHand(angle, wrist, sway, bob, fabric) {
-    const sin = Math.sin(angle);
-    const cos = Math.cos(angle);
-    const elbowX = insetX + sway + 9;
-    const elbowY = 4 + bob + 81;
+  function paintArm(angle, wrist, sway, bob) {
+    const raised = angle !== null;
+    const cos = Math.cos(angle ?? 0);
+    const sin = Math.sin(angle ?? 0);
+    const depth = 1 - .38 * sin ** 2;
+    const open = raised && angle > 1.18;
+    const texture = open ? openArm : arm;
     const wristCos = Math.cos(wrist);
     const wristSin = Math.sin(wrist);
-    const draw = (tone, points) => polygon(tone, points.map(([x, y]) => {
-      if (y >= 30) {
-        const palmY = y - 30;
-        [x, y] = [x * wristCos - palmY * wristSin, 30 + x * wristSin + palmY * wristCos];
+    const originX = insetX + elbow.x + sway * 1.28;
+    const originY = 4 + elbow.y + bob;
+    for (let y = Math.max(0, Math.floor(originY - 56)); y < Math.ceil(originY + 56); y += 1) {
+      for (let x = Math.max(0, Math.floor(originX - 42)); x < Math.min(canvas.width, Math.ceil(originX + 36)); x += 1) {
+        const dx = (x - originX) / depth;
+        const dy = y - originY;
+        const armX = elbow.x + dx * cos + dy * sin;
+        const armY = elbow.y - dx * sin + dy * cos;
+        let sourceX = Math.round(armX);
+        let sourceY = Math.round(armY);
+        // The cuff follows the forearm. The hand pivots independently at the wrist.
+        if (raised && sourceY >= 113) {
+          const handX = armX - wristJoint.x;
+          const handY = armY - wristJoint.y;
+          const mappedY = wristJoint.y - handX * wristSin + handY * wristCos;
+          if (mappedY >= 116) {
+            sourceX = Math.round(wristJoint.x + handX * wristCos + handY * wristSin);
+            sourceY = Math.round(mappedY);
+          } else if (sourceY >= 116) {
+            continue;
+          }
+        }
+        if (sourceX < 0 || sourceX >= armWidth || sourceY < (raised ? armTop : height) || sourceY >= armTop + armHeight) continue;
+        if (open && sourceY >= 118) {
+          const spread = ease((angle - 1.18) / 1.3);
+          sourceY = 118 + Math.round((sourceY - 118) / (.72 + .28 * spread));
+          if (sourceY >= armTop + armHeight) continue;
+        }
+        const from = ((sourceY - armTop) * armWidth + sourceX) * 4;
+        if (texture[from + 3] === 0) continue;
+        const to = (y * canvas.width + x) * 4;
+        frame.data[to] = texture[from];
+        frame.data[to + 1] = texture[from + 1];
+        frame.data[to + 2] = texture[from + 2];
+        frame.data[to + 3] = 255;
       }
-      return [elbowX + x * cos * .84 - y * sin * .62, elbowY + x * sin * .84 + y * cos * .88];
-    }));
-
-    draw('outline', [[-8, -5], [7, -6], [8, 9], [7, 27], [4, 31], [-7, 31], [-9, 24], [-10, 8]]);
-    draw('wool', [[-7, -4], [5, -4], [6, 10], [5, 27], [-6, 28], [-7, 22], [-8, 8]]);
-    draw('fold', [[-6, 0], [-2, 2], [0, 10], [-1, 18], [-3, 24], [-6, 24], [-6, 11]]);
-    draw('shadow', [[-1, 7], [5, 3], [5, 17], [2, 25], [-1, 25], [0, 17]]);
-    draw('cuff', [[-6, 27 + fabric * .2], [5, 26], [6, 30], [-5, 31]]);
-    draw('outline', [[-6, 30], [6, 30], [8, 33], [9, 39], [7, 42], [5, 40], [5, 47],
-      [2, 48], [0, 46], [-2, 50], [-5, 49], [-5, 45], [-7, 47], [-10, 45], [-9, 36]]);
-    draw('skinShadow', [[-5, 31], [5, 31], [7, 34], [8, 39], [7, 40], [4, 37], [4, 46],
-      [2, 47], [0, 43], [-2, 49], [-4, 48], [-4, 43], [-7, 46], [-9, 44], [-8, 36]]);
-    draw('skin', [[-5, 32], [4, 32], [5, 36], [3, 40], [2, 45], [1, 43], [0, 39],
-      [-3, 44], [-3, 47], [-4, 45], [-4, 40], [-7, 43], [-7, 36]]);
-    draw('highlight', [[-6, 35], [-3, 33], [2, 34], [2, 36], [-2, 37], [-5, 39], [-6, 38]]);
+    }
   }
 
   return ({ sway = 0, bob = 0, fabric = 0, waveAngle = null, wrist = 0, stride = 0, mouth = 0 } = {}) => {
     const output = frame.data;
     output.fill(0);
-    polygon('shadow', [[insetX + 12, 215], [insetX + 59, 213], [insetX + 79, 218],
+    groundShadow([[insetX + 12, 215], [insetX + 59, 213], [insetX + 79, 218],
       [insetX + 63, 221], [insetX + 18, 221]]);
-    if (waveAngle === null) restingHand(sway, bob, fabric);
     for (let y = 0; y < canvas.height; y += 1) {
       const row = y - 4 - bob;
       const hem = ease((row - 64) / 51);
@@ -146,8 +214,7 @@ export async function createPetPortrait(canvas) {
           }
         }
         if (sourceX < 0 || sourceX >= width || sourceY < 0 || sourceY >= height) continue;
-        const sleeveEdge = 14 + ease((sourceY - 88) / 26) * 9;
-        if (waveAngle !== null && sourceY >= 80 && sourceX < sleeveEdge) continue;
+        if (waveAngle !== null && sourceY >= 81 && sourceX < sleeveRight(sourceY)) continue;
         const from = (sourceY * width + sourceX) * 4;
         if (!pixels[from + 3]) continue;
         const openMouth = mouth > 0 && sourceY >= 32 && sourceY < 32 + mouth &&
@@ -158,7 +225,7 @@ export async function createPetPortrait(canvas) {
         output[to + 3] = pixels[from + 3];
       }
     }
-    if (waveAngle !== null) wavingHand(waveAngle, wrist, sway, bob, fabric);
+    paintArm(waveAngle, wrist, sway, bob);
     ctx.putImageData(frame, 0, 0);
   };
 }
