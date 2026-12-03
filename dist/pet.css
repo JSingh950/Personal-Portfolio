@@ -30,6 +30,14 @@
 .pet-play { padding: 5px 0 0; color: #ffc5a6; text-decoration: underline; text-underline-offset: 3px; }
 .pet-close { position: absolute; right: 3px; top: 3px; width: 30px; height: 30px; font-size: 20px; }
 .pet-status:empty { display: none; }
+.pet-voice-credit {
+  display: block;
+  width: fit-content;
+  margin-top: 7px;
+  color: #c6b9b0;
+  font-size: 11px;
+  text-underline-offset: 2px;
+}
 @media (max-width: 900px) {
   .site-pet { --pet-width: 120px; }
   .screen-focus .site-pet {

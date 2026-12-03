@@ -251,7 +251,7 @@ import { clipFrame, clips, sampleClip, smooth } from './pet-poses.js?v=relaxed-w
 
   // Prefer the ElevenLabs recording when available, then use the sample.
   async function loadGreeting() {
-    const sources = ['assets/byte-greeting.mp3', 'assets/byte-greeting-sample.m4a'];
+    const sources = ['assets/byte-greeting.mp3?v=mark', 'assets/byte-greeting-sample.m4a'];
     for (const source of sources) {
       const response = await fetch(source).catch(() => null);
       if (!response?.ok || !response.headers.get('content-type')?.startsWith('audio/')) continue;
