@@ -1,4 +1,4 @@
-import { createPetSprite } from './pet-sprite.js?v=byte-deluxe';
+import { createPetSprite } from './pet-sprite.js?v=folded-turban';
 
 (() => {
   const pet = document.querySelector('.site-pet');
