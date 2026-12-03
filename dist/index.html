@@ -12,6 +12,8 @@
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="preload" href="assets/fonts/dm-sans.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="laptop.css?v=no-divider">
+  <link rel="stylesheet" href="pet.css">
+  <script src="pet.js" defer></script>
   <script src="assets/vendor/gsap.min.js" defer></script>
   <script src="assets/vendor/ScrollTrigger.min.js" defer></script>
   <script src="app.js?v=clean-opening" defer></script>
@@ -86,5 +88,22 @@
     </section>
   </main>
   <dialog id="project-dialog" aria-labelledby="dialog-title"><div class="dialog-top"><span>PROJECT NOTES / JEEYAN MHAJAN</span><button class="dialog-close" aria-label="Close project">Close <span aria-hidden="true">×</span></button></div><div id="dialog-content"></div></dialog>
+  <aside class="site-pet" aria-label="Portfolio pet" hidden>
+    <div class="pet-bubble" id="pet-greeting" hidden>
+      <p>Hey, welcome in! I’m Byte, Jeeyan’s little desktop buddy. Have a look around.</p>
+      <button class="pet-play" type="button" hidden>Play greeting</button>
+      <button class="pet-close" type="button" aria-label="Close greeting">×</button>
+      <p class="pet-status" role="status"></p>
+    </div>
+    <button class="pet-trigger" type="button" aria-label="Byte, portfolio pet" aria-controls="pet-greeting" aria-expanded="false">
+      <span class="pet-character" aria-hidden="true">
+        <span class="pet-antenna"></span>
+        <span class="pet-head"><span class="pet-face"><i></i><i></i></span></span>
+        <span class="pet-body"><i></i></span>
+        <span class="pet-arm pet-arm-wave"></span><span class="pet-arm pet-arm-rest"></span>
+        <span class="pet-foot pet-foot-left"></span><span class="pet-foot pet-foot-right"></span>
+      </span>
+    </button>
+  </aside>
 </body>
 </html>
