@@ -1,25 +1,41 @@
 export const frameWidth = 138;
 export const frameHeight = 224;
-export const columns = 16;
+export const columns = 28;
 
 export const smooth = (value) => {
   const t = Math.min(1, Math.max(0, value));
   return t * t * (3 - 2 * t);
 };
 
+const wristPoses = [
+  [0, 0],
+  [515, .04],
+  [735, -.17],
+  [955, .10],
+  [1125, -.04],
+  [1290, 0]
+];
+
 function wavePose(ms) {
-  const lift = (time) => smooth((time - 140) / 108) *
-    (1 - smooth((time - 420) / 172));
+  const lift = (time) => smooth(time / 525) *
+    (1 - smooth((time - 1135) / 595));
   const raised = lift(ms);
-  const turnedOut = smooth((ms - 280) / 105);
-  const follow = lift(ms - 48);
+  const follow = lift(ms - 65);
+  let wrist = 0;
+  for (let i = 1; i < wristPoses.length; i += 1) {
+    const [end, turn] = wristPoses[i];
+    if (ms > end) continue;
+    const [start, previous] = wristPoses[i - 1];
+    wrist = previous + (turn - previous) * smooth((ms - start) / (end - start));
+    break;
+  }
   return {
-    waveAngle: raised > .002 ? (2.52 - .15 * turnedOut) * raised : null,
-    fallbackWaveAngle: raised > .13 ? 2.25 * (1 - raised) + .12 * turnedOut : null,
-    wrist: (.10 - .28 * turnedOut) * raised,
-    sway: -.7 * follow,
-    bob: -.45 * follow,
-    fabric: 2.2 * (raised - follow)
+    waveAngle: raised > .002 ? 2.36 * raised : null,
+    fallbackWaveAngle: raised > .13 ? 2.25 * (1 - raised) + wrist : null,
+    wrist,
+    sway: -.65 * follow,
+    bob: -.3 * follow,
+    fabric: 1.7 * (raised - follow)
   };
 }
 
@@ -55,7 +71,7 @@ export const clips = {
     bob: -1.5 * Math.sin(ms / 720 * Math.PI),
     fabric: 1.8 * Math.sin(delayed / 720 * Math.PI)
   }) },
-  wave: { row: 1, frames: 16, duration: 700, sample: wavePose },
+  wave: { row: 1, frames: 28, duration: 1810, sample: wavePose },
   'walk-left': { row: 2, frames: 16, duration: 1650, sample: (ms, delayed) => walkPose(ms, delayed, -1) },
   'walk-right': { row: 3, frames: 16, duration: 1650, sample: (ms, delayed) => walkPose(ms, delayed, 1) },
   stance: { row: 4, frames: 16, duration: 1120, sample: stancePose },

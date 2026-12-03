@@ -1,7 +1,7 @@
 import { createPetSprite } from './pet-sprite.js?v=cloth-motion';
 import { createPetPortrait } from './pet-portrait.js?v=connected-wave';
-import { createPetAtlas } from './pet-atlas.js';
-import { clipFrame, clips, sampleClip, smooth } from './pet-poses.js';
+import { createPetAtlas } from './pet-atlas.js?v=gentle-wave';
+import { clipFrame, clips, sampleClip, smooth } from './pet-poses.js?v=gentle-wave';
 
 (async () => {
   const pet = document.querySelector('.site-pet');
