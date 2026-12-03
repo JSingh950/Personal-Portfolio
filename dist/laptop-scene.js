@@ -40,6 +40,7 @@ export function createLaptopScene(mount, screen, onFailure) {
   const edge = technicalMaterial(0x56504d);
   const dark = technicalMaterial(0x242322, .08);
   const keyMaterial = technicalMaterial(0x44403d, .16);
+  const lidInset = technicalMaterial(0x3d3937, .22);
   const trackMaterial = technicalMaterial(0x4f4a46, .3);
   const glass = own(new THREE.MeshBasicMaterial({ color: 0x181817 }));
 
@@ -60,25 +61,63 @@ export function createLaptopScene(mount, screen, onFailure) {
   deck.rotation.x = -Math.PI / 2;
   const keyBed = panel(5.48, 1.94, .026, .12, dark, rig, 0, .138, -.52);
   keyBed.rotation.x = -Math.PI / 2;
-  const keyGeo = own(new THREE.BoxGeometry(.32, .035, .29));
-  const keys = new THREE.InstancedMesh(keyGeo, keyMaterial, 70);
+  const keyGeo = own(new THREE.BoxGeometry(1, .035, 1));
+  const rows = [
+    ['esc', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '−', '=', ['⌫', 1.6]],
+    [['tab', 1.5], 'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '[', ']', '⌃'],
+    [['caps', 1.75], 'A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', ';', "'", ['return', 1.85]],
+    [['shift', 2.15], 'Z', 'X', 'C', 'V', 'B', 'N', 'M', ',', '.', '/', ['shift', 2.45]],
+    ['fn', '⌃', '⌥', ['⌘', 1.4], ['', 5.4], ['⌘', 1.4], '⌥', '←', '↑', '↓', '→']
+  ];
   const dummy = new THREE.Object3D();
-  for (let row = 0; row < 5; row++) for (let col = 0; col < 14; col++) {
-    dummy.position.set((col - 6.5) * .372, .173, -1.23 + row * .35);
-    dummy.updateMatrix(); keys.setMatrixAt(row * 14 + col, dummy.matrix);
+  const keys = own(new THREE.InstancedMesh(keyGeo, keyMaterial, rows.flat().length));
+  const keyEdges = own(new THREE.EdgesGeometry(keyGeo));
+  const keyEdgePositions = keyEdges.attributes.position.array;
+  const inkPositions = [];
+  const keyLegend = new THREE.Vector3();
+  let keyIndex = 0;
+
+  function hardwareGraphic(parent, w, h, px, py, paint) {
+    const canvas = document.createElement('canvas');
+    canvas.width = px; canvas.height = py;
+    paint(canvas.getContext('2d'));
+    const map = own(new THREE.CanvasTexture(canvas));
+    map.colorSpace = THREE.SRGBColorSpace;
+    const material = own(new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
+    const mesh = new THREE.Mesh(own(new THREE.PlaneGeometry(w, h)), material);
+    parent.add(mesh);
+    return mesh;
   }
+
+  const legends = hardwareGraphic(rig, 5.48, 1.94, 1024, 512, ctx => {
+    ctx.fillStyle = '#c8b7ab';
+    ctx.font = '19px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    rows.forEach((row, index) => {
+      const widths = row.map(key => Array.isArray(key) ? key[1] : 1);
+      const unit = 5.28 / widths.reduce((total, width) => total + width, 0);
+      let edge = -2.64;
+      row.forEach((key, col) => {
+        const width = widths[col] * unit, x = edge + width / 2, z = -1.23 + index * .35;
+        edge += width;
+        dummy.position.set(x, .173, z);
+        dummy.scale.set(width - .045, 1, .29);
+        dummy.updateMatrix();
+        keys.setMatrixAt(keyIndex++, dummy.matrix);
+        for (let i = 0; i < keyEdgePositions.length; i += 3) {
+          keyLegend.fromArray(keyEdgePositions, i).applyMatrix4(dummy.matrix);
+          inkPositions.push(keyLegend.x, keyLegend.y, keyLegend.z);
+        }
+        const label = Array.isArray(key) ? key[0] : key;
+        ctx.fillText(label, (x / 5.48 + .5) * 1024, ((z + .52) / 1.94 + .5) * 512);
+      });
+    });
+  });
+  dummy.scale.set(1, 1, 1);
+  legends.rotation.x = -Math.PI / 2;
+  legends.position.set(0, .192, -.52);
   rig.add(keys);
-  const keyCanvas = document.createElement('canvas'); keyCanvas.width = 1024; keyCanvas.height = 512;
-  const keyContext = keyCanvas.getContext('2d'); keyContext.fillStyle = '#c1aba0'; keyContext.font = '16px monospace'; keyContext.textAlign = 'center'; keyContext.textBaseline = 'middle';
-  const legends = ['esc 1 2 3 4 5 6 7 8 9 0 - = ⌫', '⇥ Q W E R T Y U I O P [ ] |', '⇪ A S D F G H J K L ; \' ↵ ↵', '⇧ Z X C V B N M , . / ⇧ ↑ ⇧', 'fn ⌃ ⌥ ⌘ · · · · · · ⌘ ← ↓ →'];
-  legends.forEach((row, r) => row.split(' ').forEach((letter, c) => {
-    keyContext.fillText(letter, ((c - 6.5) * .372 / 5.48 + .5) * 1024, ((-.71 + r * .35) / 1.94 + .5) * 512);
-  }));
-  const keyTexture = own(new THREE.CanvasTexture(keyCanvas)); keyTexture.colorSpace = THREE.SRGBColorSpace;
-  const labels = new THREE.Mesh(own(new THREE.PlaneGeometry(5.48, 1.94)), own(new THREE.MeshBasicMaterial({ map:keyTexture, transparent:true, depthWrite:false, opacity:.65 })));
-  labels.rotation.x = -Math.PI / 2; labels.position.set(0, .197, -.52); rig.add(labels);
-  const space = panel(2.05, .27, .035, .035, keyMaterial, rig, 0, .173, .52);
-  space.rotation.x = -Math.PI / 2;
   const trackEdge = panel(2.45, 1.06, .018, .075, dark, rig, 0, .126, 1.23);
   trackEdge.rotation.x = -Math.PI / 2;
   const track = panel(2.42, 1.03, .018, .07, trackMaterial, rig, 0, .139, 1.23);
@@ -93,12 +132,32 @@ export function createLaptopScene(mount, screen, onFailure) {
   rig.add(speakers);
   const hingeTube = new THREE.Mesh(own(new THREE.CylinderGeometry(.11, .11, 5.6, 20)), dark);
   hingeTube.rotation.z = Math.PI / 2; hingeTube.position.set(0, .16, -1.92); rig.add(hingeTube);
-  for (const x of [-3.216, 3.216]) for (const z of [-.8, -.32]) {
-    const port = new THREE.Mesh(own(new THREE.BoxGeometry(.014, .06, .25)), dark);
-    port.position.set(x, -.006, z); rig.add(port);
+  // Engraved sockets on both walls, with shaped openings and recessed contacts.
+  for (const side of [-1, 1]) {
+    const sockets = hardwareGraphic(rig, 2.5, .17, 512, 64, ctx => {
+      const ports = side < 0
+        ? [[81, 54, 'usb'], [159, 54, 'usb'], [254, 38, 'audio']]
+        : [[93, 88, 'hdmi'], [218, 54, 'usb'], [315, 113, 'card']];
+      for (const [x, width, kind] of ports) {
+        ctx.beginPath();
+        ctx.roundRect(x, 14, width, kind === 'card' ? 17 : 34, kind === 'audio' ? 17 : 5);
+        ctx.fillStyle = '#151413';
+        ctx.strokeStyle = '#918176';
+        ctx.lineWidth = 3;
+        ctx.fill();
+        ctx.stroke();
+        if (kind !== 'audio') {
+          ctx.fillStyle = '#70635a';
+          ctx.fillRect(x + width * .16, kind === 'card' ? 22 : 31, width * .68, 3);
+        }
+      }
+    });
+    sockets.rotation.y = side * Math.PI / 2;
+    sockets.position.set(side * 3.224, 0, -.43);
   }
   const lid = new THREE.Group(); lid.position.set(0, .19, -1.94); rig.add(lid);
   panel(6.4, 4.06, .12, .15, metal, lid, 0, 2.03, -.03);
+  panel(5.94, 3.63, .012, .13, lidInset, lid, 0, 2.03, -.103);
   panel(6.31, 3.97, .017, .12, edge, lid, 0, 2.03, .043);
   panel(6.21, 3.87, .018, .11, dark, lid, 0, 2.03, .067);
   const screenMesh = new THREE.Mesh(own(new THREE.PlaneGeometry(5.96, 3.555)), glass);
@@ -113,8 +172,41 @@ export function createLaptopScene(mount, screen, onFailure) {
     ctx.font = `400 ${size * .46}px Arial`; ctx.fillText(text, size / 2, size / 2);
     const texture = own(new THREE.CanvasTexture(canvas)); texture.colorSpace = THREE.SRGBColorSpace; return texture;
   }
-  const logo = new THREE.Mesh(own(new THREE.PlaneGeometry(.95, .95)), own(new THREE.MeshBasicMaterial({ map: textTexture('JM', '#b49a8c'), transparent: true, depthWrite: false })));
-  logo.rotation.set(0, Math.PI, Math.PI); logo.position.set(0, 2.03, -.105); lid.add(logo);
+  const lidArtwork = hardwareGraphic(lid, 5.9, 3.59, 1024, 640, ctx => {
+    // A machined border, inset screws and a matching metal badge.
+    ctx.beginPath();
+    ctx.roundRect(35, 28, 954, 584, 18);
+    ctx.strokeStyle = '#75645a';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    for (const x of [61, 963]) for (const y of [54, 586]) {
+      ctx.beginPath();
+      ctx.arc(x, y, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#25211f';
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x - 3, y + 2);
+      ctx.lineTo(x + 3, y - 2);
+      ctx.stroke();
+    }
+
+    ctx.beginPath();
+    ctx.roundRect(438, 273, 148, 94, 10);
+    ctx.fillStyle = '#292625';
+    ctx.fill();
+    ctx.strokeStyle = '#967d6d';
+    ctx.stroke();
+    ctx.fillStyle = '#dac1b0';
+    ctx.font = '52px Arial';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('JM', 510, 321);
+    ctx.fillStyle = '#ffc5a6';
+    ctx.fillRect(555, 301, 5, 5);
+  });
+  lidArtwork.rotation.set(0, Math.PI, Math.PI);
+  lidArtwork.position.set(0, 2.03, -.125);
   const led = new THREE.Mesh(own(new THREE.PlaneGeometry(.35, .012)), own(new THREE.MeshBasicMaterial({ color: 0xe7a589 })));
   led.position.set(0, -.012, 2.096); rig.add(led);
   // A narrow warm bevel on the light-facing side stays legible in the closed pose.
@@ -130,15 +222,7 @@ export function createLaptopScene(mount, screen, onFailure) {
     const lines = new THREE.LineSegments(own(new THREE.EdgesGeometry(object.geometry, 30)), outlineMaterial);
     object.add(lines);
   });
-  // Batch key outlines into one line draw instead of seventy separate objects.
-  const keyEdges = own(new THREE.EdgesGeometry(keyGeo));
-  const keyEdgePositions = keyEdges.attributes.position.array;
-  const inkPositions = [];
-  for (let row = 0; row < 5; row++) for (let col = 0; col < 14; col++) {
-    for (let i = 0; i < keyEdgePositions.length; i += 3) {
-      inkPositions.push(keyEdgePositions[i] + (col - 6.5) * .372, keyEdgePositions[i + 1] + .174, keyEdgePositions[i + 2] - 1.23 + row * .35);
-    }
-  }
+  // Batch key outlines into one line draw.
   const inkGeometry = own(new THREE.BufferGeometry());
   inkGeometry.setAttribute('position', new THREE.Float32BufferAttribute(inkPositions, 3));
   rig.add(new THREE.LineSegments(inkGeometry, outlineMaterial));
@@ -223,7 +307,7 @@ export function createLaptopScene(mount, screen, onFailure) {
     dispose() {
       if (disposed) return; disposed = true;
       renderer.domElement.removeEventListener('webglcontextlost', contextLost);
-      keys.dispose(); speakers.dispose(); collars.dispose(); vents.dispose(); owned.forEach(value => value.dispose());
+      speakers.dispose(); collars.dispose(); vents.dispose(); owned.forEach(value => value.dispose());
       renderer.dispose(); renderer.domElement.remove();
     }
   };
