@@ -2,7 +2,7 @@
   'use strict';
   const body = document.body, story = document.querySelector('.laptop-story');
   const screen = document.querySelector('.screen-ui');
-  const canvas = document.querySelector('.scene-canvas'), heading = document.querySelector('.story-heading');
+  const canvas = document.querySelector('.scene-canvas');
   const tabs = [...document.querySelectorAll('[data-laptop-tab]')];
   const panels = tabs.map(tab => document.getElementById(tab.getAttribute('aria-controls')));
   const ids = ['about', 'work', 'experience', 'beyond', 'contact'];
@@ -50,19 +50,15 @@
     if (staticMode) state.p = p;
     const ready = staticMode || p >= .31;
     const focused = mobile && ready;
-    if (!ready && screen.contains(document.activeElement)) document.querySelector('[data-open-laptop]').focus({ preventScroll:true });
+    if (!ready && screen.contains(document.activeElement)) next.focus({ preventScroll:true });
     body.classList.toggle('screen-focus', focused);
     screen.classList.toggle('is-ready', ready); screen.inert = !ready;
     screen.style.opacity = ready ? state.screenPower : 0;
     canvas.style.opacity = focused ? 0 : 1;
-    heading.inert = staticMode || p >= .1;
     if (!staticMode && manualTab === null) {
       let index = 0; starts.forEach((value, i) => { if (p >= value) index = i; });
       if (index !== selected) selectTab(index);
     }
-    const introOpacity = staticMode ? 0 : 1 - smooth((p - .07) / .03);
-    heading.style.opacity = introOpacity;
-    heading.style.transform = `translateY(${-30 * (1 - introOpacity)}px)`;
     sceneCaption.style.opacity = staticMode ? 0 : 1 - smooth((p - .26) / .05);
     const progress = staticMode ? (selected + 1) / 5 : p;
     percent.textContent = `${Math.round(progress * 100).toString().padStart(2, '0')}%`;
@@ -181,7 +177,6 @@
     const hash = link.getAttribute('href').slice(1), index = ids.indexOf(hash);
     if (index >= 0 || hash === 'home') { event.preventDefault(); goTo(index, true, true); }
   }));
-  listen(document.querySelector('[data-open-laptop]'), 'click', () => goTo(0, true, true));
   listen(next, 'click', () => goTo(screen.inert ? 0 : selected === 4 ? -1 : selected + 1, true, true));
   listen(window, 'scroll', () => {
     if (configuring || staticMode) return;
