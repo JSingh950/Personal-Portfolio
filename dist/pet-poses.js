@@ -7,37 +7,28 @@ export const smooth = (value) => {
   return t * t * (3 - 2 * t);
 };
 
-const wristPoses = [
-  [0, 0],
-  [515, .04],
-  [735, -.17],
-  [955, .10],
-  [1125, -.04],
-  [1290, 0]
-];
+const waveLength = 1880;
 
 function wavePose(ms) {
-  const lift = (time) => smooth(time / 525) *
-    (1 - smooth((time - 1135) / 595));
-  const raised = lift(ms);
-  const follow = lift(ms - 65);
-  let wrist = 0;
-  for (let i = 1; i < wristPoses.length; i += 1) {
-    const [end, turn] = wristPoses[i];
-    if (ms > end) continue;
-    const [start, previous] = wristPoses[i - 1];
-    wrist = previous + (turn - previous) * smooth((ms - start) / (end - start));
-    break;
-  }
+  const raise = (time) => smooth((time - 45) / 545) *
+    (1 - smooth((time - 1205) / 620));
+  const shoulder = raise(ms + 40);
+  const elbow = raise(ms - 15);
+  // One outward sweep and a smaller return, with the wrist following the forearm.
+  const sweep = (time) => .16 * smooth((time - 565) / 230) -
+    .23 * smooth((time - 795) / 290) + .07 * smooth((time - 1085) / 180);
+  const forearm = sweep(ms);
+  const wrist = .45 * sweep(ms - 45);
+  const handOpen = smooth((ms - 290) / 335) * (1 - smooth((ms - 1290) / 400));
   return {
-    shoulderTurn: .29 * lift(ms + 45),
-    elbowBend: raised > .002 ? 2.04 * raised + .24 * wrist : null,
-    fallbackWaveAngle: raised > .13 ? 2.25 * (1 - raised) + wrist : null,
+    shoulderTurn: .23 * shoulder + .21 * forearm,
+    elbowBend: elbow > .002 ? 2.09 * elbow + forearm : null,
+    fallbackWaveAngle: elbow > .13 ? 2.25 * (1 - elbow) + forearm : null,
     wrist,
-    handOpen: smooth((ms - 150) / 350) * (1 - smooth((ms - 1210) / 390)),
-    sway: -.65 * follow,
-    bob: -.3 * follow,
-    fabric: 1.7 * (raised - follow)
+    handOpen,
+    sway: -.8 * raise(ms - 80),
+    bob: -.5 * raise(ms - 95),
+    fabric: 1.25 * (shoulder - elbow)
   };
 }
 
@@ -73,7 +64,7 @@ export const clips = {
     bob: -1.5 * Math.sin(ms / 720 * Math.PI),
     fabric: 1.8 * Math.sin(delayed / 720 * Math.PI)
   }) },
-  wave: { row: 1, frames: columns, duration: 1810, sample: wavePose },
+  wave: { row: 1, frames: columns, duration: waveLength, sample: wavePose },
   'walk-left': { row: 2, frames: 16, duration: 1650, sample: (ms, delayed) => walkPose(ms, delayed, -1) },
   'walk-right': { row: 3, frames: 16, duration: 1650, sample: (ms, delayed) => walkPose(ms, delayed, 1) },
   stance: { row: 4, frames: 16, duration: 1120, sample: stancePose },
