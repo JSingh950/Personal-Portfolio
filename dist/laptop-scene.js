@@ -113,7 +113,7 @@ export function createLaptopScene(mount, screen, onFailure) {
     ctx.font = `400 ${size * .46}px Arial`; ctx.fillText(text, size / 2, size / 2);
     const texture = own(new THREE.CanvasTexture(canvas)); texture.colorSpace = THREE.SRGBColorSpace; return texture;
   }
-  const logo = new THREE.Mesh(own(new THREE.PlaneGeometry(.95, .95)), own(new THREE.MeshBasicMaterial({ map: textTexture('jm', '#b49a8c'), transparent: true, depthWrite: false })));
+  const logo = new THREE.Mesh(own(new THREE.PlaneGeometry(.95, .95)), own(new THREE.MeshBasicMaterial({ map: textTexture('JM', '#b49a8c'), transparent: true, depthWrite: false })));
   logo.rotation.set(0, Math.PI, Math.PI); logo.position.set(0, 2.03, -.105); lid.add(logo);
   const led = new THREE.Mesh(own(new THREE.PlaneGeometry(.35, .012)), own(new THREE.MeshBasicMaterial({ color: 0xe7a589 })));
   led.position.set(0, -.012, 2.096); rig.add(led);
@@ -159,7 +159,7 @@ export function createLaptopScene(mount, screen, onFailure) {
   }
   rig.add(vents);
 
-  const boot = new THREE.Mesh(own(new THREE.PlaneGeometry(.58, .58)), own(new THREE.MeshBasicMaterial({ map:textTexture('jm', '#ffc5a6'), transparent:true, depthWrite:false, opacity:0 })));
+  const boot = new THREE.Mesh(own(new THREE.PlaneGeometry(.58, .58)), own(new THREE.MeshBasicMaterial({ map:textTexture('JM', '#ffc5a6'), transparent:true, depthWrite:false, opacity:0 })));
   boot.position.set(0, 2.03, .088); lid.add(boot);
   const shellMarker = mount.parentElement.querySelector('.shell-marker');
   const hingeMarker = mount.parentElement.querySelector('.hinge-marker');

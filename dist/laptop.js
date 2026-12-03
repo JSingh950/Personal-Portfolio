@@ -193,7 +193,7 @@
   // A shareable reading view also exercises the exact fallback used when WebGL cannot start.
   const readingView = new URLSearchParams(location.search).get('view') === 'static';
   if (readingView) fallback();
-  else import('./laptop-scene.js?v=20261020-1').then(({ createLaptopScene }) => {
+  else import('./laptop-scene.js?v=uppercase-jm').then(({ createLaptopScene }) => {
     if (disposed) return;
     scene = createLaptopScene(canvas, screen, fallback);
     canvas.dataset.renderer = 'webgl';
