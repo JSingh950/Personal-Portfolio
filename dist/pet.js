@@ -74,20 +74,23 @@ import { createPetPortrait } from './pet-portrait.js?v=connected-wave';
   }
 
   function wave() {
-    const lift = (ms) => smooth(ms / 565) * (1 - smooth((ms - 1410) / 655));
-    animate(2180, (ms, delayed) => {
+    // Codex greeting cadence: neutral, raised, turned out, then neutral.
+    // Ease into each pose while keeping its 140 ms beat and 280 ms settle.
+    const beat = 140;
+    const lift = (ms) => smooth((ms - beat) / 108) *
+      (1 - smooth((ms - 3 * beat) / 172));
+    animate(5 * beat, (ms) => {
       const raised = lift(ms);
-      const wristBeat = Math.sin((ms - 580) * Math.PI * 2 / 420);
-      const greeting = smooth((ms - 555) / 165) * (1 - smooth((ms - 1160) / 255));
-      const follow = lift(delayed);
+      const turnedOut = smooth((ms - 2 * beat) / 105);
+      const follow = lift(ms - 48);
       return {
         waveAngle: canvas.height === 90
-          ? (raised > .13 ? 2.25 * (1 - raised) + .1 * wristBeat * greeting : null)
-          : (raised > .002 ? (2.30 + .10 * wristBeat * greeting) * raised : null),
-        wrist: .07 * (raised - follow) + .13 * wristBeat * greeting,
-        sway: -1.25 * follow,
-        bob: -.85 * follow,
-        fabric: 3 * (raised - follow) + .45 * wristBeat * greeting
+          ? (raised > .13 ? 2.25 * (1 - raised) + .12 * turnedOut : null)
+          : (raised > .002 ? (2.52 - .15 * turnedOut) * raised : null),
+        wrist: (0.10 - .28 * turnedOut) * raised,
+        sway: -.7 * follow,
+        bob: -.45 * follow,
+        fabric: 2.2 * (raised - follow)
       };
     });
   }
