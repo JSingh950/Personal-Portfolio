@@ -1,23 +1,5 @@
 (() => {
   'use strict';
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const toggle = document.querySelector('#motion-toggle');
-  let paused = reduced.matches;
-  try { paused = reduced.matches || sessionStorage.getItem('motion-paused') === 'true'; } catch {}
-  function setMotion(value) {
-    paused = value;
-    document.documentElement.classList.toggle('motion-paused', paused);
-    document.body.classList.toggle('motion-paused', paused);
-    toggle.setAttribute('aria-pressed', String(paused));
-    toggle.querySelector('.motion-label').textContent = paused ? 'Enable scroll story' : 'Use static view';
-    toggle.querySelector('.motion-icon').textContent = paused ? '▷' : 'Ⅱ';
-    try { sessionStorage.setItem('motion-paused', String(paused)); } catch {}
-    window.dispatchEvent(new CustomEvent('motionchange', { detail: { paused } }));
-  }
-  toggle.addEventListener('click', () => setMotion(!paused));
-  reduced.addEventListener('change', e => setMotion(e.matches));
-  setMotion(paused);
-
   const projects = {
     affinity: {
       title: 'Affinity (AI / GAIA)', role: 'Founder & Core AI Engineer · March 2026–present',
@@ -35,7 +17,7 @@
       build: ['Created an interactive 3D learning experience using Three.js.', 'Combined an AI voice mentor with action logging and a leaderboard.', 'Connected supporting services including Supabase, Snowflake, MongoDB, and Solana-based certificates.'],
       takeaway: 'A rapid team build at the intersection of spatial interaction, AI, and education.',
       tags: 'Three.js / Voice AI / Supabase / Educational simulation',
-      note: 'Hackathon prototype for educational exploration; not a clinically validated training or medical device. Project artwork on this page is an original illustration, not a product screenshot.',
+      note: 'Hackathon prototype for educational exploration; not a clinically validated training or medical device.',
       links: [['Read my project updates', 'https://www.linkedin.com/in/jeeyanmhajan/']]
     },
     memory: {
@@ -45,7 +27,7 @@
       build: ['Used YOLOv8 for object detection and SQLite for event storage.', 'Connected an LLM and voice interface to the recorded context.', 'Designed around event text and blurred thumbnails rather than retaining raw video.'],
       takeaway: 'A hardware-and-software prototype built around a human problem, with privacy decisions embedded in its architecture.',
       tags: 'Raspberry Pi / YOLOv8 / SQLite / LLMs / Voice interface',
-      note: 'Hackathon prototype, not a clinically validated memory aid. The device artwork is conceptual and does not depict the actual hardware.',
+      note: 'Hackathon prototype, not a clinically validated memory aid.',
       links: [['Read my project updates', 'https://www.linkedin.com/in/jeeyanmhajan/']]
     },
     campus: {
@@ -55,7 +37,7 @@
       build: ['Built a modular SwiftUI app with one-tap emergency access.', 'Integrated real-time GPS, background location, and deep links.', 'Developed alternative SOS triggers and chat with media sharing.'],
       takeaway: 'A product-focused exploration of how interface design and platform capabilities can reduce friction in urgent moments.',
       tags: 'Swift / SwiftUI / Core Location / iOS / Deep linking',
-      note: 'Portfolio project; this page does not offer emergency services or establish an official NJIT endorsement. Artwork is illustrative.',
+      note: 'Portfolio project; this page does not offer emergency services or establish an official NJIT endorsement.',
       links: [['Explore the repository', 'https://github.com/JSingh950/CampusShield']]
     },
     permit: {
@@ -65,7 +47,7 @@
       build: ['Combined Python rule-based logic with machine-learning analysis.', 'Built a React and Firebase interface with no-code querying.', 'Reduced end-to-end review time by 40% in the project workflow.'],
       takeaway: 'A practical example of using AI to support a specialized workflow and measure its operational impact.',
       tags: 'Python / Machine learning / React / Firebase',
-      note: 'The 40% improvement is reported in my resume for the project workflow. The tool supports review; it does not replace professional or regulatory judgment. Artwork is illustrative.',
+      note: 'The 40% improvement is reported in my resume for the project workflow. The tool supports review; it does not replace professional or regulatory judgment.',
       links: [['View my resume', 'assets/jeeyan-mhajan-resume.pdf']]
     },
     stock: {
@@ -75,29 +57,30 @@
       build: ['Developed LSTM ensembles with Python, NumPy, and Pandas.', 'Optimized the training workflow, reducing training time by 25%.', 'Used Matplotlib visualizations to evaluate and communicate model behavior.'],
       takeaway: 'An opportunity to connect financial questions with disciplined model development and evaluation.',
       tags: 'Python / LSTM / NumPy / Pandas / Matplotlib',
-      note: 'Training-time improvement is reported in my resume. The chart is illustrative, not a performance result. This research makes no investment-return or predictive-accuracy claim.',
+      note: 'Training-time improvement is reported in my resume. This research makes no investment-return or predictive-accuracy claim.',
       links: [['Explore the repository', 'https://github.com/JSingh950/StockMarketAI']]
     }
   };
   const dialog = document.querySelector('#project-dialog');
   const content = document.querySelector('#dialog-content');
   let trigger;
-  document.querySelectorAll('[data-project]').forEach(button => button.addEventListener('click', () => {
+  document.querySelectorAll('[data-project]').forEach(button => {
     const project = projects[button.dataset.project];
     if (!project) return;
-    trigger = button;
-    // All content is authored locally; no external or user-supplied HTML is inserted.
-    content.innerHTML = `<div class="dialog-role">${project.role}</div><h2 id="dialog-title">${project.title}</h2><p class="dialog-subtitle">${project.subtitle}</p><h3>The idea</h3><p>${project.why}</p><h3>The build</h3><ul>${project.build.map(line => `<li>${line}</li>`).join('')}</ul><h3>Why it matters to me</h3><p>${project.takeaway}</p><div class="cap-tags">${project.tags}</div><div class="dialog-links">${project.links.map(([label,url]) => `<a class="text-link" href="${url}" target="_blank" rel="noopener">${label} ↗</a>`).join('')}</div><p class="dialog-note">${project.note || 'Project details drawn from my resume. The artwork is an original system illustration, not a product screenshot.'}</p>`;
-    document.body.classList.add('modal-open');
-    dialog.showModal();
-    dialog.scrollTop = 0;
-  }));
-  document.querySelector('.dialog-close').addEventListener('click', () => dialog.close());
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      trigger = button;
+      // All content is authored locally; no external or user-supplied HTML is inserted.
+      content.innerHTML = `<div class="dialog-role">${project.role}</div><h2 id="dialog-title">${project.title}</h2><p class="dialog-subtitle">${project.subtitle}</p><h3>The idea</h3><p>${project.why}</p><h3>The build</h3><ul>${project.build.map(line => `<li>${line}</li>`).join('')}</ul><h3>Why it matters to me</h3><p>${project.takeaway}</p><div class="cap-tags">${project.tags}</div><div class="dialog-links">${project.links.map(([label,url]) => `<a class="text-link" href="${url}" target="_blank" rel="noopener">${label} ↗</a>`).join('')}</div><p class="dialog-note">${project.note || 'Project details drawn from my resume.'}</p>`;
+      document.body.classList.add('modal-open');
+      dialog.showModal();
+      dialog.scrollTop = 0;
+    });
+  });
   dialog.addEventListener('click', e => {
     const box = dialog.getBoundingClientRect();
     if (e.target === dialog && (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom)) dialog.close();
   });
   dialog.addEventListener('close', () => { document.body.classList.remove('modal-open'); trigger?.focus({ preventScroll: true }); });
-  document.fonts.ready.then(() => window.ScrollTrigger?.refresh());
   document.querySelector('#year').textContent = new Date().getFullYear();
 })();
