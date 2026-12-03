@@ -7,14 +7,33 @@
 .pet-trigger { display: grid; place-items: center; width: 72px; height: 76px; background: transparent; }
 .pet-character { position: relative; display: block; width: 58px; height: 70px; filter: drop-shadow(0 3px 0 #141414); }
 .pet-character span { position: absolute; display: block; }
-.pet-head { z-index: 2; inset: 9px 5px auto; height: 35px; background: #deb08d; border: 3px solid #171615; box-shadow: inset -4px -4px #96684f; border-radius: 11px 11px 9px 9px; }
-.pet-antenna { width: 4px; height: 10px; background: #c98f68; left: 30px; top: 2px; }
-.pet-antenna::before { content: ""; display: block; width: 8px; height: 6px; margin-left: -2px; background: #ffce99; }
-.pet-face { inset: 5px 5px 6px; background: #272523; border-radius: 4px; display: flex !important; align-items: center; justify-content: space-evenly; }
-.pet-face i { display: block; width: 6px; height: 5px; border: 2px solid #ffdaa7; border-top: 0; border-radius: 0 0 4px 4px; }
-.pet-body { z-index: 1; top: 39px; left: 17px; width: 24px; height: 21px; background: #b77e5d; border: 3px solid #171615; border-radius: 5px; }
-.pet-body i { display: block; width: 6px; height: 3px; margin: 8px auto; background: #ffe0b5; }
-.pet-arm { top: 42px; width: 10px; height: 17px; background: #bf8765; border: 2px solid #171615; border-radius: 4px; transform-origin: 50% 4px; }
+.pet-turban {
+  z-index: 3;
+  inset: 1px 7px auto;
+  height: 25px;
+  border: 2px solid #1a1418;
+  border-radius: 52% 52% 27% 27%;
+  background: #73344e;
+  box-shadow: inset -4px -3px #502137;
+  overflow: hidden;
+}
+.pet-turban::before, .pet-turban::after {
+  content: "";
+  position: absolute;
+  width: 32px;
+  height: 9px;
+  border-block: 2px solid #a75771;
+}
+.pet-turban::before { left: -6px; top: 8px; transform: rotate(25deg); }
+.pet-turban::after { right: -4px; top: 8px; transform: rotate(-32deg); }
+.pet-head { z-index: 2; inset: 17px 11px auto; height: 29px; background: #c58b62; border: 2px solid #211918; border-radius: 9px 9px 12px 12px; overflow: hidden; }
+.pet-character .pet-face { inset: 8px 4px auto; display: flex; justify-content: space-evenly; }
+.pet-face i { width: 4px; height: 4px; border-radius: 50%; background: #211918; }
+.pet-beard { bottom: -1px; inset-inline: 0; height: 12px; background: #292123; border-radius: 40% 40% 50% 50%; }
+.pet-beard::after { content: ""; position: absolute; inset: 3px auto auto 50%; width: 6px; height: 2px; transform: translateX(-50%); background: #f6c6a7; border-radius: 0 0 4px 4px; }
+.pet-body { z-index: 1; top: 39px; left: 16px; width: 26px; height: 21px; background: #5e7688; border: 2px solid #17191c; border-radius: 5px; }
+.pet-body i { display: block; width: 7px; height: 9px; margin: 3px auto; background: #e8ded3; clip-path: polygon(0 0, 100% 0, 80% 100%, 20% 100%); }
+.pet-arm { top: 42px; width: 10px; height: 17px; background: linear-gradient(#5e7688 65%, #c58b62 65%); border: 2px solid #171615; border-radius: 4px; transform-origin: 50% 4px; }
 .pet-arm-wave { left: 10px; transform: rotate(24deg); }
 .pet-arm-rest { right: 10px; transform: rotate(-16deg); }
 .pet-foot { top: 55px; width: 12px; height: 11px; background: #806252; border: 2px solid #171615; border-radius: 3px; }
@@ -38,11 +57,11 @@
 .pet-play { padding: 5px 0 0; color: #ffc5a6; text-decoration: underline; text-underline-offset: 3px; }
 .pet-close { position: absolute; right: 3px; top: 3px; width: 30px; height: 30px; font-size: 20px; }
 .pet-status:empty { display: none; }
-.pet-talking .pet-face i { transform: scaleY(1.45); }
+.pet-talking .pet-beard::after { height: 4px; }
 @media (prefers-reduced-motion: no-preference) {
   .pet-wave .pet-arm-wave { animation: byte-wave .95s ease-in-out; }
   .pet-wave .pet-character { animation: byte-bob .95s ease-in-out; }
-  .pet-talking .pet-face i { animation: byte-talk .45s alternate infinite; }
+  .pet-talking .pet-beard::after { animation: byte-talk .45s alternate infinite; }
 }
 @media (max-width: 900px) {
   .screen-focus .site-pet { bottom: 5px; }
@@ -55,4 +74,4 @@
   45%, 82% { transform: rotate(95deg); }
 }
 @keyframes byte-bob { 45% { transform: translateY(-4px); } }
-@keyframes byte-talk { to { transform: scaleY(.55); } }
+@keyframes byte-talk { to { height: 2px; } }
