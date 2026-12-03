@@ -44,7 +44,8 @@ export async function createPetPortrait(canvas) {
   const shadow = [17, 17, 19, 255];
   const armTop = 42;
   const handTop = 112;
-  const armBottom = 131;
+  const restBottom = 131;
+  const armBottom = 139;
   const armWidth = 31;
   // Trace the sleeve from the shoulder seam to the cuff, in source pixels.
   const seam = [
@@ -54,7 +55,7 @@ export async function createPetPortrait(canvas) {
   ];
   const centerline = [
     [41.5, 22], [48, 17], [58, 14], [72, 12], [82, 9],
-    [94, 9], [110, 11.5], [116, 13.5], [130.5, 16]
+    [94, 9], [110, 11.5], [116, 13.5], [130.5, 16], [138.5, 17.4]
   ];
   // Match the full-body artwork to the portrait at the cuff. The right
   // edges trace the outline of the hand so no trousers move with the wrist.
@@ -62,7 +63,7 @@ export async function createPetPortrait(canvas) {
     25, 25, 25, 25, 24, 23, 22];
   const hand = document.createElement('canvas');
   hand.width = armWidth;
-  hand.height = armBottom - handTop;
+  hand.height = restBottom - handTop;
   const handCtx = hand.getContext('2d');
   handCtx.imageSmoothingEnabled = false;
   handCtx.drawImage(continuation, 260, 728, hand.width * 6, hand.height * 6, 0, 0, hand.width, hand.height);
@@ -79,7 +80,7 @@ export async function createPetPortrait(canvas) {
     const start = y * width * 4;
     arm.set(pixels.subarray(start, start + sleeveRight(y) * 4), (y - armTop) * armWidth * 4);
   }
-  for (let y = handTop; y < armBottom; y += 1) {
+  for (let y = handTop; y < restBottom; y += 1) {
     for (let x = 0; x < sleeveRight(y); x += 1) {
       const from = ((y - handTop) * armWidth + x) * 4;
       if (handPixels[from + 3] < 180) continue;
@@ -89,16 +90,91 @@ export async function createPetPortrait(canvas) {
     }
   }
 
-  // Bound each strip to its opaque texels, including half a pixel on each edge.
-  // Tighter bounds keep the inside of the sleeve from folding over at the elbow.
-  const bounds = Array.from({ length: armBottom - armTop }, (_, row) => {
-    let left = 0;
-    let right = armWidth - 1;
-    const alpha = (x) => arm[(row * armWidth + x) * 4 + 3];
-    while (left < right && !alpha(left)) left += 1;
-    while (right > left && !alpha(right)) right -= 1;
-    return [left - .5, right + .5];
-  });
+  const handSteps = 6;
+  const fingers = [
+    { x: 8.7, spread: -1.8, length: 8, width: 3.3 },
+    { x: 12.6, spread: -.85, length: 10.5, width: 3.2 },
+    { x: 16.6, spread: .3, length: 12, width: 3.3 },
+    { x: 20.6, spread: 1.5, length: 11, width: 3.5 }
+  ];
+  const skin = {
+    outline: [44, 24, 18, 255],
+    fingertip: [122, 64, 42, 255],
+    shade: [139, 74, 47, 255],
+    base: [195, 117, 77, 255],
+    light: [218, 143, 97, 255]
+  };
+
+  function openingHand(amount) {
+    const texture = arm.slice();
+    // Keep the original cuff and the first pixels of the wrist in every pose.
+    texture.fill(0, (119 - armTop) * armWidth * 4);
+    const silhouette = new Uint8Array(armWidth * (armBottom - armTop));
+    const paintShape = (points) => {
+      for (let y = 118; y < armBottom; y += 1) {
+        for (let x = 4; x < armWidth - 1; x += 1) {
+          let inside = false;
+          for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+            const [ax, ay] = points[i];
+            const [bx, by] = points[j];
+            if ((ay > y) !== (by > y) && x < ax + (bx - ax) * (y - ay) / (by - ay)) inside = !inside;
+          }
+          if (inside) silhouette[(y - armTop) * armWidth + x] = 1;
+        }
+      }
+    };
+
+    // Draw the palm, then extend the fingers from the knuckles at staggered rates.
+    paintShape([[8, 118], [20, 118], [23, 121], [23, 125], [20, 128],
+      [17, 129 - amount * 3], [12, 129 - amount * 3], [8, 126], [7, 122]]);
+    for (const [index, finger] of fingers.entries()) {
+      const extension = ease((amount - (3 - index) * .055) / .8);
+      const tip = finger.x + finger.spread * extension;
+      const y = 125 + finger.length * (.35 + .65 * extension);
+      const half = finger.width / 2;
+      paintShape([[finger.x - half - .5, 124], [finger.x + half + .2, 124],
+        [tip + half, y - 1], [tip + half - .8, y], [tip - half + .75, y],
+        [tip - half, y - 1]]);
+    }
+    const thumbTip = 23 + 5 * amount;
+    paintShape([[19, 122], [23, 120], [thumbTip, 121 + 5 * amount],
+      [thumbTip + 1, 123 + 5 * amount], [thumbTip - 1, 124 + 5 * amount],
+      [23, 125], [21, 127]]);
+
+    for (let y = 119; y < armBottom; y += 1) {
+      for (let x = 6; x < armWidth - 1; x += 1) {
+        const at = (y - armTop) * armWidth + x;
+        if (!silhouette[at]) continue;
+        const left = silhouette[at - 1];
+        const right = silhouette[at + 1];
+        const above = silhouette[at - armWidth];
+        const below = silhouette[at + armWidth];
+        const edge = !left || !right || !above || !below;
+        const crease = (x === 19 && y >= 122 && y <= 124) || (x === 18 && y === 125);
+        let color = skin.base;
+        if (edge) color = y > 128 && left !== right ? skin.fingertip : skin.outline;
+        else if (crease || x < 10 || !silhouette[at + 2]) color = skin.shade;
+        else if (x >= 12 && x <= 17 && y < 128) color = skin.light;
+        texture.set(color, at * 4);
+      }
+    }
+    return texture;
+  }
+
+  // Bound the mesh to the opaque texels in each hand pose so it can follow
+  // fingertips as they extend without adding geometry around the elbow.
+  const armPoses = [arm, ...Array.from({ length: handSteps }, (_, i) => openingHand((i + 1) / handSteps))]
+    .map((texture) => {
+      const bounds = Array.from({ length: armBottom - armTop }, (_, row) => {
+        let left = 0;
+        let right = armWidth - 1;
+        const alpha = (x) => texture[(row * armWidth + x) * 4 + 3];
+        while (left < right && !alpha(left)) left += 1;
+        while (right > left && !alpha(right)) right -= 1;
+        return [left - .5, right + .5];
+      });
+      return { texture, bounds };
+    });
 
   function armCenter(y) {
     const next = centerline.findIndex(([row]) => row >= y);
@@ -131,7 +207,7 @@ export async function createPetPortrait(canvas) {
     }
   }
 
-  function paintTriangle(a, b, c) {
+  function paintTriangle(a, b, c, texture) {
     const abX = b.x - a.x;
     const abY = b.y - a.y;
     const acX = c.x - a.x;
@@ -155,13 +231,14 @@ export async function createPetPortrait(canvas) {
         const row = Math.round(a.row + u * (b.row - a.row) + v * (c.row - a.row));
         if (col < 0 || col >= armWidth || row < armTop || row >= armBottom) continue;
         const from = ((row - armTop) * armWidth + col) * 4;
-        if (arm[from + 3]) frame.data.set(arm.subarray(from, from + 4), (y * canvas.width + x) * 4);
+        if (texture[from + 3]) frame.data.set(texture.subarray(from, from + 4), (y * canvas.width + x) * 4);
       }
     }
   }
 
-  function paintArm(shoulderTurn, elbowBend, wrist, sway, bob) {
+  function paintArm(shoulderTurn, elbowBend, wrist, sway, bob, handOpen) {
     if (elbowBend === null) return;
+    const { texture, bounds } = armPoses[Math.round(handOpen * handSteps)];
     const rootX = insetX + sway * 1.28;
     const rootY = 4 + bob;
 
@@ -169,7 +246,7 @@ export async function createPetPortrait(canvas) {
     // the bend, cuff and hand always share edges with the neighboring strip.
     const rotation = (y) => shoulderTurn * ease((y - 42) / 12) +
       elbowBend * ease((y - 59) / 40) + wrist * ease((y - 106) / 10);
-    const depth = 1 - .34 * Math.sin(elbowBend) ** 2 - .05 * ease(elbowBend / 2);
+    const depth = 1 - .34 * Math.sin(elbowBend) ** 2 - .05 * ease(elbowBend / 2) - .075 * handOpen;
     let row = armTop - .5;
     const shoulderX = armCenter(row);
     let x = shoulderX;
@@ -200,21 +277,21 @@ export async function createPetPortrait(canvas) {
       const left = edge(Math.min(above[0], below[0]));
       const right = edge(Math.max(above[1], below[1]));
       if (previous) {
-        paintTriangle(previous.left, previous.right, left);
-        paintTriangle(previous.right, right, left);
+        paintTriangle(previous.left, previous.right, left, texture);
+        paintTriangle(previous.right, right, left, texture);
       }
       previous = { left, right };
     }
   }
 
   return ({
-    sway = 0, bob = 0, fabric = 0, shoulderTurn = 0, elbowBend = null, wrist = 0, stride = 0, mouth = 0
+    sway = 0, bob = 0, fabric = 0, shoulderTurn = 0, elbowBend = null, wrist = 0, handOpen = 0, stride = 0, mouth = 0
   } = {}) => {
     const output = frame.data;
     output.fill(0);
     groundShadow([[insetX + 12, 215], [insetX + 59, 213], [insetX + 79, 218],
       [insetX + 63, 221], [insetX + 18, 221]]);
-    paintArm(shoulderTurn, elbowBend, wrist, sway, bob);
+    paintArm(shoulderTurn, elbowBend, wrist, sway, bob, handOpen);
     for (let y = 0; y < canvas.height; y += 1) {
       const row = y - 4 - bob;
       const hem = ease((row - 64) / 51);

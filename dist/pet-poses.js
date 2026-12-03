@@ -1,6 +1,6 @@
 export const frameWidth = 138;
 export const frameHeight = 224;
-export const columns = 28;
+export const columns = 48;
 
 export const smooth = (value) => {
   const t = Math.min(1, Math.max(0, value));
@@ -34,6 +34,7 @@ function wavePose(ms) {
     elbowBend: raised > .002 ? 2.04 * raised + .24 * wrist : null,
     fallbackWaveAngle: raised > .13 ? 2.25 * (1 - raised) + wrist : null,
     wrist,
+    handOpen: smooth((ms - 150) / 350) * (1 - smooth((ms - 1210) / 390)),
     sway: -.65 * follow,
     bob: -.3 * follow,
     fabric: 1.7 * (raised - follow)
@@ -72,7 +73,7 @@ export const clips = {
     bob: -1.5 * Math.sin(ms / 720 * Math.PI),
     fabric: 1.8 * Math.sin(delayed / 720 * Math.PI)
   }) },
-  wave: { row: 1, frames: 28, duration: 1810, sample: wavePose },
+  wave: { row: 1, frames: columns, duration: 1810, sample: wavePose },
   'walk-left': { row: 2, frames: 16, duration: 1650, sample: (ms, delayed) => walkPose(ms, delayed, -1) },
   'walk-right': { row: 3, frames: 16, duration: 1650, sample: (ms, delayed) => walkPose(ms, delayed, 1) },
   stance: { row: 4, frames: 16, duration: 1120, sample: stancePose },

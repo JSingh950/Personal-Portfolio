@@ -1,8 +1,8 @@
-import { clips, columns, frameHeight, frameWidth, sampleClip } from './pet-poses.js?v=reference-hand';
+import { clips, columns, frameHeight, frameWidth, sampleClip } from './pet-poses.js?v=open-palm-wave';
 
 export async function createPetAtlas(canvas) {
   const image = new Image();
-  image.src = new URL('./assets/byte-sprite-sheet.png?v=reference-hand', import.meta.url);
+  image.src = new URL('./assets/byte-sprite-sheet.png?v=open-palm-wave', import.meta.url);
   await image.decode();
   if (image.naturalWidth !== columns * frameWidth ||
       image.naturalHeight !== Object.keys(clips).length * frameHeight) {

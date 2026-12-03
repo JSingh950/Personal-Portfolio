@@ -1,7 +1,7 @@
 import { createPetSprite } from './pet-sprite.js?v=cloth-motion';
-import { createPetPortrait } from './pet-portrait.js?v=reference-hand';
-import { createPetAtlas } from './pet-atlas.js?v=reference-hand';
-import { clipFrame, clips, sampleClip, smooth } from './pet-poses.js?v=reference-hand';
+import { createPetPortrait } from './pet-portrait.js?v=open-palm-wave';
+import { createPetAtlas } from './pet-atlas.js?v=open-palm-wave';
+import { clipFrame, clips, sampleClip, smooth } from './pet-poses.js?v=open-palm-wave';
 
 (async () => {
   const pet = document.querySelector('.site-pet');
