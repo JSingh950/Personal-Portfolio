@@ -1,5 +1,5 @@
 import { createPetSprite } from './pet-sprite.js?v=cloth-motion';
-import { createPetPortrait } from './pet-portrait.js?v=voice-and-walk';
+import { createPetPortrait } from './pet-portrait.js?v=soft-wave';
 
 (async () => {
   const pet = document.querySelector('.site-pet');
@@ -19,10 +19,9 @@ import { createPetPortrait } from './pet-portrait.js?v=voice-and-walk';
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let motionFrame;
   let mouthFrame;
-  let voiceContext;
-  let analyser;
-  let samples;
+  let voiceLevels;
   let speaking = false;
+  let autoGreeting = false;
   let pose = {};
   let mouth = 0;
   let voiceLevel = 0;
@@ -63,7 +62,7 @@ import { createPetPortrait } from './pet-portrait.js?v=voice-and-walk';
         render();
         return;
       }
-      if (elapsed - lastPaint >= 1000 / 32) {
+      if (elapsed - lastPaint >= 1000 / 42) {
         pose = sample(Math.max(0, elapsed), Math.max(0, elapsed - 85));
         if (pose.distance !== undefined) moveTo(pose.distance);
         render();
@@ -75,17 +74,19 @@ import { createPetPortrait } from './pet-portrait.js?v=voice-and-walk';
   }
 
   function wave() {
-    const lift = (ms) => smooth(ms / 310) * (1 - smooth((ms - 1010) / 350));
-    animate(1480, (ms, delayed) => {
+    const lift = (ms) => smooth(ms / 490) * (1 - smooth((ms - 1330) / 610));
+    animate(2040, (ms, delayed) => {
       const raised = lift(ms);
-      const flick = Math.sin((ms - 300) / 62);
+      const flick = Math.sin((ms - 420) / 102);
+      const greeting = smooth((ms - 400) / 210) * (1 - smooth((ms - 1120) / 230));
       return {
         waveAngle: canvas.height === 90
           ? (raised > .13 ? 2.25 * (1 - raised) + .19 * flick * raised : null)
-          : (raised > .08 ? (2.94 + .22 * flick) * raised : null),
-        sway: -2 * raised,
-        bob: -raised,
-        fabric: 3 * (raised - lift(delayed)) + 1.35 * lift(delayed) * Math.sin((delayed - 300) / 62)
+          : (raised > .06 ? (2.86 + .082 * flick * greeting) * raised : null),
+        wrist: .28 * flick * greeting,
+        sway: -1.55 * raised,
+        bob: -.8 * lift(delayed),
+        fabric: 3 * (raised - lift(delayed)) + .8 * greeting * Math.sin((delayed - 420) / 102)
       };
     });
   }
@@ -138,30 +139,30 @@ import { createPetPortrait } from './pet-portrait.js?v=voice-and-walk';
     if (!open) audio.pause();
   }
 
-  function prepareVoiceMeter() {
-    const AudioGraph = window.AudioContext || window.webkitAudioContext;
-    if (!AudioGraph) return;
+  async function measureVoice(blob) {
+    const AudioDecoder = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!AudioDecoder) return;
     try {
-      if (!voiceContext) {
-        voiceContext = new AudioGraph();
-        analyser = voiceContext.createAnalyser();
-        analyser.fftSize = 512;
-        samples = new Float32Array(analyser.fftSize);
-        voiceContext.createMediaElementSource(audio).connect(analyser);
-        analyser.connect(voiceContext.destination);
+      const decoder = new AudioDecoder(1, 1, 22050);
+      const buffer = await decoder.decodeAudioData(await blob.arrayBuffer());
+      const signal = buffer.getChannelData(0);
+      const windowSize = Math.round(buffer.sampleRate / 40);
+      voiceLevels = new Float32Array(Math.ceil(signal.length / windowSize));
+      for (let i = 0; i < voiceLevels.length; i += 1) {
+        const start = i * windowSize;
+        const end = Math.min(signal.length, start + windowSize);
+        let energy = 0;
+        for (let j = start; j < end; j += 1) energy += signal[j] ** 2;
+        voiceLevels[i] = Math.sqrt(energy / (end - start));
       }
-      voiceContext.resume().catch(() => {});
     } catch {
-      // Browsers without analysis support can still play the greeting.
+      // Playback remains independent of the mouth animation.
     }
   }
 
   function animateMouth() {
     if (!speaking || document.hidden || reducedMotion.matches) return;
-    analyser.getFloatTimeDomainData(samples);
-    let energy = 0;
-    for (const value of samples) energy += value * value;
-    const level = Math.sqrt(energy / samples.length);
+    const level = voiceLevels?.[Math.floor(audio.currentTime * 40)] ?? 0;
     const weight = level > voiceLevel ? .72 : .33;
     voiceLevel += (level - voiceLevel) * weight;
     const next = voiceLevel > .105 ? 2 : voiceLevel > .03 ? 1 : 0;
@@ -175,13 +176,13 @@ import { createPetPortrait } from './pet-portrait.js?v=voice-and-walk';
   function setSpeaking(active) {
     speaking = active;
     if (active) {
-      clearMotion();
+      if (pose.distance !== undefined) clearMotion();
       setOpen(true);
     }
     cancelAnimationFrame(mouthFrame);
     mouth = 0;
     voiceLevel = 0;
-    if (active && analyser) animateMouth();
+    if (active) animateMouth();
     render();
     play.textContent = active ? 'Stop greeting' : 'Play greeting';
   }
@@ -201,22 +202,31 @@ import { createPetPortrait } from './pet-portrait.js?v=voice-and-walk';
   pet.addEventListener('focusin', () => clearTimeout(greetingTimer));
   audio.addEventListener('playing', () => setSpeaking(true));
   audio.addEventListener('pause', () => setSpeaking(false));
-  audio.addEventListener('ended', () => setSpeaking(false));
-  play.addEventListener('click', async () => {
+  audio.addEventListener('ended', () => {
+    setSpeaking(false);
+    if (autoGreeting && !pet.contains(document.activeElement)) {
+      greetingTimer = setTimeout(() => setOpen(false), 3200);
+    }
+    autoGreeting = false;
+  });
+  async function playGreeting(automatic = false) {
+    autoGreeting = automatic;
     if (!audio.paused) {
       audio.pause();
       return;
     }
-    clearTimeout(greetingTimer);
     status.textContent = '';
     audio.currentTime = 0;
-    prepareVoiceMeter();
     try {
       await audio.play();
-    } catch {
-      if (!bubble.hidden) status.textContent = 'Audio couldn’t play. The greeting is shown above.';
+    } catch (error) {
+      autoGreeting = false;
+      if (!bubble.hidden && (!automatic || error.name !== 'NotAllowedError')) {
+        status.textContent = 'Audio couldn’t play. The greeting is shown above.';
+      }
     }
-  });
+  }
+  play.addEventListener('click', () => playGreeting());
 
   reducedMotion.addEventListener('change', () => {
     clearMotion();
@@ -225,7 +235,7 @@ import { createPetPortrait } from './pet-portrait.js?v=voice-and-walk';
   });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) {
-      if (speaking && analyser) animateMouth();
+      if (speaking) animateMouth();
       return;
     }
     clearMotion();
@@ -270,11 +280,13 @@ import { createPetPortrait } from './pet-portrait.js?v=voice-and-walk';
   async function loadGreeting() {
     const sources = ['assets/byte-greeting.mp3', 'assets/byte-greeting-sample.m4a'];
     for (const source of sources) {
-      const response = await fetch(source, { method: 'HEAD' }).catch(() => null);
+      const response = await fetch(source).catch(() => null);
       if (!response?.ok || !response.headers.get('content-type')?.startsWith('audio/')) continue;
-      audio.preload = 'none';
-      audio.src = source;
+      const blob = await response.blob();
+      audio.src = URL.createObjectURL(blob);
+      measureVoice(blob);
       play.hidden = false;
+      if (firstVisit && !bubble.hidden) playGreeting(true);
       return;
     }
   }

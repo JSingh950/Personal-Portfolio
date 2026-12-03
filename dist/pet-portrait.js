@@ -73,13 +73,30 @@ export async function createPetPortrait(canvas) {
     }
   }
 
-  function wavingHand(angle, sway, bob, fabric) {
+  function restingHand(sway, bob, fabric) {
+    const draw = (tone, points) => polygon(tone, points.map(([x, y]) =>
+      [insetX + sway * 1.28 + fabric * .25 + x, 4 + bob + y]));
+    draw('outline', [[8, 122], [23, 122], [24, 126], [22, 130], [19, 132], [13, 132], [9, 129], [8, 126]]);
+    draw('skinShadow', [[9, 122], [22, 122], [23, 126], [21, 129], [18, 131], [13, 131], [10, 128]]);
+    draw('skin', [[11, 122], [20, 122], [21, 126], [19, 129], [14, 130], [12, 128]]);
+    draw('skinShadow', [[12, 125], [13, 125], [15, 130], [14, 130]]);
+    draw('skinShadow', [[16, 126], [17, 126], [18, 130], [17, 130]]);
+  }
+
+  function wavingHand(angle, wrist, sway, bob, fabric) {
     const sin = Math.sin(angle);
     const cos = Math.cos(angle);
     const elbowX = insetX + sway + 9;
     const elbowY = 4 + bob + 81;
-    const draw = (tone, points) => polygon(tone, points.map(([x, y]) =>
-      [elbowX + x * cos * .84 - y * sin * .62, elbowY + x * sin * .84 + y * cos * .88]));
+    const wristCos = Math.cos(wrist);
+    const wristSin = Math.sin(wrist);
+    const draw = (tone, points) => polygon(tone, points.map(([x, y]) => {
+      if (y >= 30) {
+        const palmY = y - 30;
+        [x, y] = [x * wristCos - palmY * wristSin, 30 + x * wristSin + palmY * wristCos];
+      }
+      return [elbowX + x * cos * .84 - y * sin * .62, elbowY + x * sin * .84 + y * cos * .88];
+    }));
 
     draw('outline', [[-8, -5], [7, -6], [8, 9], [7, 27], [4, 31], [-7, 31], [-9, 24], [-10, 8]]);
     draw('wool', [[-7, -4], [5, -4], [6, 10], [5, 27], [-6, 28], [-7, 22], [-8, 8]]);
@@ -95,11 +112,12 @@ export async function createPetPortrait(canvas) {
     draw('highlight', [[-6, 35], [-3, 33], [2, 34], [2, 36], [-2, 37], [-5, 39], [-6, 38]]);
   }
 
-  return ({ sway = 0, bob = 0, fabric = 0, waveAngle = null, stride = 0, mouth = false } = {}) => {
+  return ({ sway = 0, bob = 0, fabric = 0, waveAngle = null, wrist = 0, stride = 0, mouth = 0 } = {}) => {
     const output = frame.data;
     output.fill(0);
     polygon('shadow', [[insetX + 12, 215], [insetX + 59, 213], [insetX + 79, 218],
       [insetX + 63, 221], [insetX + 18, 221]]);
+    if (waveAngle === null) restingHand(sway, bob, fabric);
     for (let y = 0; y < canvas.height; y += 1) {
       const row = y - 4 - bob;
       const hem = ease((row - 64) / 51);
@@ -140,7 +158,7 @@ export async function createPetPortrait(canvas) {
         output[to + 3] = pixels[from + 3];
       }
     }
-    if (waveAngle !== null) wavingHand(waveAngle, sway, bob, fabric);
+    if (waveAngle !== null) wavingHand(waveAngle, wrist, sway, bob, fabric);
     ctx.putImageData(frame, 0, 0);
   };
 }
