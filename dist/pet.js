@@ -1,5 +1,5 @@
 import { createPetSprite } from './pet-sprite.js?v=cloth-motion';
-import { createPetPortrait } from './pet-portrait.js?v=full-body';
+import { createPetPortrait } from './pet-portrait.js?v=tailored-sprite';
 
 (async () => {
   const pet = document.querySelector('.site-pet');

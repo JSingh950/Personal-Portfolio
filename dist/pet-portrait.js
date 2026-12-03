@@ -7,7 +7,9 @@ const ease = (value) => {
 export async function createPetPortrait(canvas) {
   const image = new Image();
   image.src = new URL('./assets/byte-portrait-sprite.png', import.meta.url);
-  await image.decode();
+  const continuation = new Image();
+  continuation.src = new URL('./assets/byte-full-body-reference.png', import.meta.url);
+  await Promise.all([image.decode(), continuation.decode()]);
 
   // Crop to the supplied artwork and recover its original 3× pixel grid.
   const width = 84;
@@ -26,12 +28,21 @@ export async function createPetPortrait(canvas) {
     }
   }
 
+  // The original jacket overlaps the first few rows of the outpaint at the waist.
+  const lower = document.createElement('canvas');
+  lower.width = 60;
+  lower.height = 94;
+  const lowerCtx = lower.getContext('2d');
+  lowerCtx.imageSmoothingEnabled = false;
+  lowerCtx.drawImage(continuation, 320, 850, 420, 651, 0, 0, lower.width, lower.height);
+  const legs = lowerCtx.getImageData(0, 0, lower.width, lower.height).data;
+
   const ctx = canvas.getContext('2d');
   const frame = ctx.createImageData(canvas.width, canvas.height);
   const insetX = (canvas.width - width) / 2;
   const palette = {
     outline: [7, 8, 10], shadow: [17, 17, 19], wool: [30, 31, 33],
-    fold: [47, 51, 56], rim: [66, 69, 74], cuff: [232, 231, 226],
+    fold: [40, 42, 46], cuff: [232, 231, 226],
     skinShadow: [146, 88, 60], skin: [192, 128, 90], highlight: [222, 156, 113]
   };
 
@@ -62,32 +73,13 @@ export async function createPetPortrait(canvas) {
     }
   }
 
-  function trouserLeg(hip, ankle, lift, far, sway) {
-    const cuff = 157 - lift;
-    const toe = far ? 12 : 10;
-    const draw = (tone, points) => polygon(tone, points.map(([x, y]) => [x + insetX, y + 4]));
-    draw('outline', [[hip - 11 + sway, 119], [hip + 11 + sway, 118], [ankle + 8, cuff - 3],
-      [ankle + toe, cuff], [ankle + toe + 3, cuff + 5], [ankle + toe + 2, cuff + 8],
-      [ankle - 11, cuff + 8], [ankle - 12, cuff + 5], [ankle - 9, cuff - 1]]);
-    draw('shadow', [[hip - 9 + sway, 120], [hip + 9 + sway, 119], [ankle + 6, cuff - 1],
-      [ankle - 7, cuff], [ankle - 8, cuff - 4]]);
-    draw('wool', [[hip - 8 + sway, 121], [hip + 5 + sway, 120], [ankle + 3, cuff - 6],
-      [ankle + 1, cuff - 2], [ankle - 6, cuff - 2], [ankle - 5, cuff - 8]]);
-    draw('fold', [[hip - 6 + sway, 124], [hip - 2 + sway, 124], [ankle - 2, cuff - 10],
-      [ankle - 5, cuff - 5], [ankle - 5, cuff - 10]]);
-    draw('wool', [[ankle - 7, cuff + 1], [ankle + 6, cuff], [ankle + toe + 1, cuff + 4],
-      [ankle + toe, cuff + 6], [ankle - 10, cuff + 6], [ankle - 10, cuff + 4]]);
-    draw('fold', [[ankle - 6, cuff + 2], [ankle + 6, cuff + 1], [ankle + toe, cuff + 3], [ankle - 6, cuff + 4]]);
-    draw('rim', [[ankle + 4, cuff + 3], [ankle + toe, cuff + 3], [ankle + toe + 1, cuff + 4], [ankle + 4, cuff + 4]]);
-  }
-
   function wavingHand(angle, sway, bob, fabric) {
     const sin = Math.sin(angle);
     const cos = Math.cos(angle);
     const elbowX = insetX + sway + 9;
     const elbowY = 4 + bob + 81;
     const draw = (tone, points) => polygon(tone, points.map(([x, y]) =>
-      [elbowX + x * cos - y * sin * .62, elbowY + x * sin + y * cos]));
+      [elbowX + x * cos * .84 - y * sin * .62, elbowY + x * sin * .84 + y * cos * .88]));
 
     draw('outline', [[-8, -5], [7, -6], [8, 9], [7, 27], [4, 31], [-7, 31], [-9, 24], [-10, 8]]);
     draw('wool', [[-7, -4], [5, -4], [6, 10], [5, 27], [-6, 28], [-7, 22], [-8, 8]]);
@@ -106,10 +98,8 @@ export async function createPetPortrait(canvas) {
   return ({ sway = 0, bob = 0, fabric = 0, waveAngle = null, stride = 0, mouth = false } = {}) => {
     const output = frame.data;
     output.fill(0);
-    polygon('shadow', [[insetX + 9, 166], [insetX + 67, 163], [insetX + 79, 168],
-      [insetX + 63, 172], [insetX + 16, 172]]);
-    trouserLeg(57, 56 - stride * 6, Math.max(0, -stride) * 4, true, sway);
-    trouserLeg(42, 37 + stride * 6, Math.max(0, stride) * 4, false, sway);
+    polygon('shadow', [[insetX + 12, 215], [insetX + 59, 213], [insetX + 79, 218],
+      [insetX + 63, 221], [insetX + 18, 221]]);
     for (let y = 0; y < canvas.height; y += 1) {
       const row = y - 4 - bob;
       const hem = ease((row - 64) / 51);
@@ -122,12 +112,26 @@ export async function createPetPortrait(canvas) {
         const diagonal = Math.sin(row / 14 + column / 24);
         const sourceX = Math.round(column - shoulder * sway * .28 - fabric * (.56 * hem + .30 * sleeve) * diagonal);
         const sourceY = Math.round(row - fabric * hem * freeEdge * .55);
+        const to = (y * canvas.width + x) * 4;
+        const lowerRow = y - 4 - 120;
+        const foot = ease(lowerRow / 78);
+        const direction = column < 49 ? 1 : -1;
+        const legX = Math.round(x - insetX - 18 - sway * (1 - foot) - stride * direction * foot * 3);
+        const legY = Math.round(lowerRow - bob * (1 - foot) + Math.max(0, stride * direction) * foot * 3);
+        if (legX >= 0 && legX < lower.width && legY >= 0 && legY < lower.height) {
+          const leg = (legY * lower.width + legX) * 4;
+          if (legs[leg + 3] > 140) {
+            output[to] = legs[leg];
+            output[to + 1] = legs[leg + 1];
+            output[to + 2] = legs[leg + 2];
+            output[to + 3] = 255;
+          }
+        }
         if (sourceX < 0 || sourceX >= width || sourceY < 0 || sourceY >= height) continue;
         const sleeveEdge = 14 + ease((sourceY - 88) / 26) * 9;
         if (waveAngle !== null && sourceY >= 80 && sourceX < sleeveEdge) continue;
         const from = (sourceY * width + sourceX) * 4;
         if (!pixels[from + 3]) continue;
-        const to = (y * canvas.width + x) * 4;
         const openMouth = mouth && sourceY === 32 && sourceX >= 46 && sourceX <= 50;
         output[to] = openMouth ? 36 : pixels[from];
         output[to + 1] = openMouth ? 24 : pixels[from + 1];
