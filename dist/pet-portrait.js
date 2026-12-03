@@ -45,7 +45,7 @@ export async function createPetPortrait(canvas) {
   const armTop = 42;
   const handTop = 112;
   const restBottom = 131;
-  const armBottom = 139;
+  const armBottom = 142;
   const armWidth = 31;
   // Trace the sleeve from the shoulder seam to the cuff, in source pixels.
   const seam = [
@@ -55,7 +55,7 @@ export async function createPetPortrait(canvas) {
   ];
   const centerline = [
     [41.5, 22], [48, 17], [58, 14], [72, 12], [82, 9],
-    [94, 9], [110, 11.5], [116, 13.5], [130.5, 16], [138.5, 17.4]
+    [94, 9], [110, 11.5], [116, 13.5], [130.5, 16], [141.5, 17.4]
   ];
   // Match the full-body artwork to the portrait at the cuff. The right
   // edges trace the outline of the hand so no trousers move with the wrist.
@@ -90,80 +90,95 @@ export async function createPetPortrait(canvas) {
     }
   }
 
-  const handSteps = 6;
-  const fingers = [
-    { x: 8.7, spread: -1.8, length: 8, width: 3.3 },
-    { x: 12.6, spread: -.85, length: 10.5, width: 3.2 },
-    { x: 16.6, spread: .3, length: 12, width: 3.3 },
-    { x: 20.6, spread: 1.5, length: 11, width: 3.5 }
-  ];
-  const skin = {
-    outline: [44, 24, 18, 255],
-    fingertip: [122, 64, 42, 255],
-    shade: [139, 74, 47, 255],
-    base: [195, 117, 77, 255],
-    light: [218, 143, 97, 255]
+  const handPalette = {
+    o: [32, 22, 19, 255],
+    d: [102, 55, 36, 255],
+    s: [151, 84, 55, 255],
+    m: [192, 114, 77, 255],
+    h: [211, 135, 92, 255]
   };
+  // Open palm traced on the sprite's pixel grid. The dark channels between
+  // the four close-set fingers keep them readable when the wrist turns.
+  const palm = [
+    '........ooo',
+    '.....ooommmooo',
+    '....omommmomhmo',
+    '...omhommhomhmo',
+    '...ommommhommmo',
+    'oooommommhommmo',
+    'osmommsmmhommmo',
+    'osmommsmmhommmo',
+    'osmommsmmhommmo.ooo',
+    'osmommsmmhommmoommo',
+    'osmommsmmhommoodsmo',
+    'osmdmmdmmmdmmmommso',
+    'osmmmmhmmmmmmmodmmo',
+    'osmmhhhhhmmmmmomms',
+    'osmmhhhhhmmmmsdsmso',
+    'osmmmhhhhhmmssmmso',
+    'osmmmmhhhmmmmmmso',
+    'osmmmmmmmmmmmmsso',
+    '.osmmmmmmmmmmmsso',
+    '.osmmmmmmmmmmsoo',
+    '..osmmmmmmmmso',
+    '..osmmmmmmmmmo',
+    '..osmmmmmmmmmo'
+  ];
+  // The palm is authored fingers-up. Flip its rows to align with the
+  // existing wrist and keep the original jacket cuff on every frame.
+  const handKeys = [
+    { x: 8, rows: [
+      'ossmmmmmmmmmmso',
+      'ossmmmmmmmmmmmo',
+      'osmsmmmmmmmssmmo',
+      'osmsmmmmmmmdsmmo',
+      'osmmmmmmmmmdsmms',
+      'osmmmmmmsmmdsmmso',
+      'osmmmsmsmmsodsmso',
+      'ossmssmmsmmodsso',
+      '.osdssmmssmmodo',
+      '.osdssmdssmsooo',
+      '..osddssssmso',
+      '...oddsdsssdo',
+      '....ooooooo'
+    ] },
+    { x: 8, rows: [
+      'ossmmmmmmmmmmso',
+      'ossmmmmmmmmmmmo',
+      'osmmmmmmmhmmmssso',
+      'osmmmmmmmhmmmsmmso',
+      'osmmmmmmmmmmmdmmso',
+      'osmmmmmmmmmmmsdso',
+      'osmmmmmmmmmmmsdo',
+      'osmmmsmmmmsmmso',
+      '.osmmssmmsmmsso',
+      '.osmsdsmmsmssdo',
+      '.odsoosmmsmsooo',
+      '..oo.odmssmso',
+      '.....odmsmso',
+      '......ooooo'
+    ] },
+    { x: 7, rows: palm.filter((_, row) => ![4, 6, 7, 10].includes(row)).reverse() },
+    { x: 7, rows: [...palm].reverse() }
+  ];
 
-  function openingHand(amount) {
+  function paintHandKey({ x, rows }) {
     const texture = arm.slice();
-    // Keep the original cuff and the first pixels of the wrist in every pose.
-    texture.fill(0, (119 - armTop) * armWidth * 4);
-    const silhouette = new Uint8Array(armWidth * (armBottom - armTop));
-    const paintShape = (points) => {
-      for (let y = 118; y < armBottom; y += 1) {
-        for (let x = 4; x < armWidth - 1; x += 1) {
-          let inside = false;
-          for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
-            const [ax, ay] = points[i];
-            const [bx, by] = points[j];
-            if ((ay > y) !== (by > y) && x < ax + (bx - ax) * (y - ay) / (by - ay)) inside = !inside;
-          }
-          if (inside) silhouette[(y - armTop) * armWidth + x] = 1;
-        }
-      }
-    };
-
-    // Draw the palm, then extend the fingers from the knuckles at staggered rates.
-    paintShape([[8, 118], [20, 118], [23, 121], [23, 125], [20, 128],
-      [17, 129 - amount * 3], [12, 129 - amount * 3], [8, 126], [7, 122]]);
-    for (const [index, finger] of fingers.entries()) {
-      const extension = ease((amount - (3 - index) * .055) / .8);
-      const tip = finger.x + finger.spread * extension;
-      const y = 125 + finger.length * (.35 + .65 * extension);
-      const half = finger.width / 2;
-      paintShape([[finger.x - half - .5, 124], [finger.x + half + .2, 124],
-        [tip + half, y - 1], [tip + half - .8, y], [tip - half + .75, y],
-        [tip - half, y - 1]]);
-    }
-    const thumbTip = 23 + 5 * amount;
-    paintShape([[19, 122], [23, 120], [thumbTip, 121 + 5 * amount],
-      [thumbTip + 1, 123 + 5 * amount], [thumbTip - 1, 124 + 5 * amount],
-      [23, 125], [21, 127]]);
-
-    for (let y = 119; y < armBottom; y += 1) {
-      for (let x = 6; x < armWidth - 1; x += 1) {
-        const at = (y - armTop) * armWidth + x;
-        if (!silhouette[at]) continue;
-        const left = silhouette[at - 1];
-        const right = silhouette[at + 1];
-        const above = silhouette[at - armWidth];
-        const below = silhouette[at + armWidth];
-        const edge = !left || !right || !above || !below;
-        const crease = (x === 19 && y >= 122 && y <= 124) || (x === 18 && y === 125);
-        let color = skin.base;
-        if (edge) color = y > 128 && left !== right ? skin.fingertip : skin.outline;
-        else if (crease || x < 10 || !silhouette[at + 2]) color = skin.shade;
-        else if (x >= 12 && x <= 17 && y < 128) color = skin.light;
-        texture.set(color, at * 4);
-      }
-    }
+    const firstRow = 119;
+    texture.fill(0, (firstRow - armTop) * armWidth * 4);
+    rows.forEach((row, index) => {
+      [...row].forEach((pixel, column) => {
+        const color = handPalette[pixel];
+        const offset = ((firstRow + index - armTop) * armWidth + x + column) * 4;
+        if (color) texture.set(color, offset);
+      });
+    });
     return texture;
   }
 
   // Bound the mesh to the opaque texels in each hand pose so it can follow
   // fingertips as they extend without adding geometry around the elbow.
-  const armPoses = [arm, ...Array.from({ length: handSteps }, (_, i) => openingHand((i + 1) / handSteps))]
+  const armPoses = [arm, ...handKeys.map(paintHandKey)]
     .map((texture) => {
       const bounds = Array.from({ length: armBottom - armTop }, (_, row) => {
         let left = 0;
@@ -238,14 +253,14 @@ export async function createPetPortrait(canvas) {
 
   function paintArm(shoulderTurn, elbowBend, wrist, sway, bob, handOpen) {
     if (elbowBend === null) return;
-    const { texture, bounds } = armPoses[Math.round(handOpen * handSteps)];
+    const { texture, bounds } = armPoses[Math.round(handOpen * handKeys.length)];
     const rootX = insetX + sway * 1.28;
     const rootY = 4 + bob;
 
     // The shoulder anchors the sleeve. Integrate down one continuous arm so
     // the bend, cuff and hand always share edges with the neighboring strip.
     const rotation = (y) => shoulderTurn * ease((y - 42) / 12) +
-      elbowBend * ease((y - 59) / 40) + wrist * ease((y - 106) / 10);
+      elbowBend * ease((y - 59) / 40) + (wrist + .21 * handOpen) * ease((y - 106) / 10);
     const depth = 1 - .34 * Math.sin(elbowBend) ** 2 - .05 * ease(elbowBend / 2) - .075 * handOpen;
     let row = armTop - .5;
     const shoulderX = armCenter(row);
