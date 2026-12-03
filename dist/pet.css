@@ -1,20 +1,22 @@
 .site-pet {
+  --pet-width: 168px;
+  --pet-height: 180px;
   position: fixed;
   right: max(14px, env(safe-area-inset-right));
   bottom: max(14px, env(safe-area-inset-bottom));
   z-index: 12;
 }
-.pet-trigger { display: grid; place-items: center; width: 72px; height: 76px; background: transparent; }
+.pet-trigger { display: grid; place-items: center; padding: 0; background: transparent; }
 .pet-character {
   display: block;
-  width: 68px;
-  height: 76px;
+  width: var(--pet-width);
+  height: var(--pet-height);
   image-rendering: pixelated;
 }
 .pet-bubble {
   position: absolute;
-  right: 0;
-  bottom: calc(100% + 5px);
+  right: 4px;
+  bottom: calc(100% - 1px);
   width: min(236px, calc(100vw - 32px));
   padding: 12px 34px 12px 14px;
   background: #302c29;
@@ -30,7 +32,13 @@
 .pet-close { position: absolute; right: 3px; top: 3px; width: 30px; height: 30px; font-size: 20px; }
 .pet-status:empty { display: none; }
 @media (max-width: 900px) {
-  .screen-focus .site-pet { bottom: 5px; }
-  .screen-focus .pet-trigger { height: 61px; }
-  .screen-focus .pet-character { width: 51px; height: 57px; }
+  .site-pet { --pet-width: 126px; --pet-height: 135px; }
+  .screen-focus .site-pet {
+    --pet-width: 84px;
+    --pet-height: 90px;
+    bottom: 5px;
+  }
+}
+@media (max-height: 540px) {
+  .site-pet { --pet-width: 84px; --pet-height: 90px; }
 }

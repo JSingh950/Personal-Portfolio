@@ -1,4 +1,4 @@
-import { createPetSprite } from './pet-sprite.js';
+import { createPetSprite } from './pet-sprite.js?v=byte-deluxe';
 
 (() => {
   const pet = document.querySelector('.site-pet');
@@ -11,19 +11,27 @@ import { createPetSprite } from './pet-sprite.js';
   let greetingTimer;
   const draw = createPetSprite(pet.querySelector('canvas'));
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  let waveTimers = [];
+  let motionTimers = [];
+  let mouthTimer;
   let speaking = false;
   let arm = 0;
-  const render = (pose = {}) => draw({ arm, speaking, ...pose });
+  let mouth = false;
+  const render = (pose = {}) => draw({ arm, speaking, mouth, ...pose });
+
+  function clearMotion() {
+    motionTimers.forEach(clearTimeout);
+    motionTimers = [];
+    arm = 0;
+  }
 
   function wave() {
     if (reducedMotion.matches || document.hidden) return;
-    waveTimers.forEach(clearTimeout);
-    waveTimers = [1, 2, 1, 2, 0].map((pose, index) =>
+    clearMotion();
+    motionTimers = [1, 2, 1, 2, 1, 0].map((pose, index) =>
       setTimeout(() => {
         arm = pose;
         render();
-      }, index * 170)
+      }, index * 145)
     );
   }
 
@@ -36,6 +44,15 @@ import { createPetSprite } from './pet-sprite.js';
 
   function setSpeaking(active) {
     speaking = active;
+    clearInterval(mouthTimer);
+    mouth = false;
+    if (active && !reducedMotion.matches) {
+      mouthTimer = setInterval(() => {
+        if (document.hidden) return;
+        mouth = !mouth;
+        render();
+      }, 150);
+    }
     render();
     play.textContent = active ? 'Stop greeting' : 'Play greeting';
   }
@@ -70,18 +87,30 @@ import { createPetSprite } from './pet-sprite.js';
     }
   });
 
+  reducedMotion.addEventListener('change', () => {
+    clearMotion();
+    setSpeaking(speaking);
+  });
+
   render();
   pet.hidden = false;
   let idleBeat = 0;
   setInterval(() => {
     if (document.hidden || reducedMotion.matches || arm) return;
     idleBeat += 1;
-    if (idleBeat % 4 === 0 && !speaking) {
+    if (speaking) return;
+    if (idleBeat % 4 === 0) {
       wave();
       return;
     }
-    render({ blink: true, step: idleBeat % 2 });
-    setTimeout(() => render(), 180);
+    if (idleBeat % 3 === 0) {
+      motionTimers = [-1, 1, 0].map((step, index) =>
+        setTimeout(() => render({ step }), index * 130)
+      );
+    } else {
+      render({ blink: true });
+      motionTimers = [setTimeout(() => render(), 150)];
+    }
   }, 3700);
   let firstVisit = true;
   try {
