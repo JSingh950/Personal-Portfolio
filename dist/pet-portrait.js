@@ -39,7 +39,8 @@ export async function createPetPortrait(canvas) {
 
   const ctx = canvas.getContext('2d');
   const frame = ctx.createImageData(canvas.width, canvas.height);
-  const insetX = (canvas.width - width) / 2;
+  // Reserve extra room on the side where the hand reaches out mid-wave.
+  const insetX = (canvas.width - width) / 2 + 8;
   const shadow = [17, 17, 19, 255];
   const elbow = { x: 8.5, y: 81 };
   const wristJoint = { x: 13.5, y: 115.5 };
