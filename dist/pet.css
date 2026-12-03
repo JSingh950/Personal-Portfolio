@@ -1,5 +1,5 @@
 .site-pet {
-  --pet-width: 168px;
+  --pet-width: 192px;
   position: fixed;
   right: max(14px, env(safe-area-inset-right));
   bottom: max(14px, env(safe-area-inset-bottom));
@@ -31,7 +31,7 @@
 .pet-close { position: absolute; right: 3px; top: 3px; width: 30px; height: 30px; font-size: 20px; }
 .pet-status:empty { display: none; }
 @media (max-width: 900px) {
-  .site-pet { --pet-width: 126px; }
+  .site-pet { --pet-width: 144px; }
   .screen-focus .site-pet {
     --pet-width: 84px;
     bottom: 5px;

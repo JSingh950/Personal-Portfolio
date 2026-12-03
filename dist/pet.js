@@ -1,5 +1,5 @@
 import { createPetSprite } from './pet-sprite.js?v=cloth-motion';
-import { createPetPortrait } from './pet-portrait.js';
+import { createPetPortrait } from './pet-portrait.js?v=full-body';
 
 (async () => {
   const pet = document.querySelector('.site-pet');
@@ -63,8 +63,9 @@ import { createPetPortrait } from './pet-portrait.js';
       const raised = lift(ms);
       const flick = Math.sin((ms - 300) / 62);
       return {
-        waveAngle: raised > .13 ? 2.25 * (1 - raised) + .19 * flick * raised : null,
-        greeting: raised * (1 + .15 * flick),
+        waveAngle: canvas.height === 90
+          ? (raised > .13 ? 2.25 * (1 - raised) + .19 * flick * raised : null)
+          : (raised > .08 ? (2.94 + .22 * flick) * raised : null),
         sway: -2 * raised,
         bob: -raised,
         fabric: 3 * (raised - lift(delayed)) + 1.35 * lift(delayed) * Math.sin((delayed - 300) / 62)
@@ -81,6 +82,7 @@ import { createPetPortrait } from './pet-portrait.js';
         sway: 5 * stride * settle,
         bob: -1.5 * Math.abs(stride) * settle,
         step: Math.abs(stride) > .55 && settle > .5 ? Math.sign(stride) : 0,
+        stride: stride * settle,
         fabric: 4 * (stride - follow) * settle
       };
     });
