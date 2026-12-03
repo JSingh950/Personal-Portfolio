@@ -1,8 +1,8 @@
-import { clips, columns, frameHeight, frameWidth, sampleClip } from './pet-poses.js?v=full-arm-wave';
+import { clips, columns, frameHeight, frameWidth, sampleClip } from './pet-poses.js?v=reference-hand';
 
 export async function createPetAtlas(canvas) {
   const image = new Image();
-  image.src = new URL('./assets/byte-sprite-sheet.png?v=full-arm-wave', import.meta.url);
+  image.src = new URL('./assets/byte-sprite-sheet.png?v=reference-hand', import.meta.url);
   await image.decode();
   if (image.naturalWidth !== columns * frameWidth ||
       image.naturalHeight !== Object.keys(clips).length * frameHeight) {
@@ -10,6 +10,7 @@ export async function createPetAtlas(canvas) {
   }
 
   const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
   const names = Object.keys(clips);
   const mouthX = 81;
   const mouthY = 36;

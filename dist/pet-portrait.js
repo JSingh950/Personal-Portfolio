@@ -43,46 +43,51 @@ export async function createPetPortrait(canvas) {
   const insetX = (canvas.width - width) / 2 + 8;
   const shadow = [17, 17, 19, 255];
   const armTop = 42;
+  const handTop = 112;
   const armBottom = 131;
   const armWidth = 31;
   // Trace the sleeve from the shoulder seam to the cuff, in source pixels.
   const seam = [
     29, 28, 27, 25, 24, 23, 22, 22, 23, 23, 23, 23, 23,
     23, 23, 22, 21, 20, 19, 19, 19, 19, 19, 19, 19, 19,
-    18, 18, 18, 18, 18, 19, 19, 19, 19, 20, 21, 22, 24, 24, 24
+    18, 18, 18, 18, 18, 19, 19, 19, 19, 19
   ];
   const centerline = [
     [41.5, 22], [48, 17], [58, 14], [72, 12], [82, 9],
     [94, 9], [110, 11.5], [116, 13.5], [130.5, 16]
   ];
-  const handRows = [
-    '.......oskkkskkksxssso....',
-    '.......oskkkskkksxksso....',
-    '........oskkkskkskksso....',
-    '........oskkkskkskso.....',
-    '.........oskskkskso......',
-    '..........osssssso.......',
-    '...........oooooo........'
-  ];
-  const handColors = {
-    o: [10, 10, 12, 255], x: [114, 68, 47, 255],
-    s: [146, 88, 60, 255], k: [192, 128, 90, 255]
-  };
+  // Match the full-body artwork to the portrait at the cuff. The right
+  // edges trace the outline of the hand so no trousers move with the wrist.
+  const handRight = [18, 19, 19, 19, 20, 21, 22, 23, 23, 24, 24, 25,
+    25, 25, 25, 25, 24, 23, 22];
+  const hand = document.createElement('canvas');
+  hand.width = armWidth;
+  hand.height = armBottom - handTop;
+  const handCtx = hand.getContext('2d');
+  handCtx.imageSmoothingEnabled = false;
+  handCtx.drawImage(continuation, 260, 728, hand.width * 6, hand.height * 6, 0, 0, hand.width, hand.height);
+  const handPixels = handCtx.getImageData(0, 0, hand.width, hand.height).data;
   const arm = new Uint8ClampedArray(armWidth * (armBottom - armTop) * 4);
 
   function sleeveRight(y) {
-    return seam[Math.min(seam.length - 1, Math.round((y - armTop) / 2))];
+    return y >= handTop
+      ? handRight[y - handTop]
+      : seam[Math.round((y - armTop) / 2)];
   }
 
-  for (let y = armTop; y < height; y += 1) {
+  for (let y = armTop; y < handTop; y += 1) {
     const start = y * width * 4;
     arm.set(pixels.subarray(start, start + sleeveRight(y) * 4), (y - armTop) * armWidth * 4);
   }
-  handRows.forEach((line, row) => {
-    [...line].forEach((key, x) => {
-      if (handColors[key]) arm.set(handColors[key], ((height + row - armTop) * armWidth + x) * 4);
-    });
-  });
+  for (let y = handTop; y < armBottom; y += 1) {
+    for (let x = 0; x < sleeveRight(y); x += 1) {
+      const from = ((y - handTop) * armWidth + x) * 4;
+      if (handPixels[from + 3] < 180) continue;
+      const to = ((y - armTop) * armWidth + x) * 4;
+      arm.set(handPixels.subarray(from, from + 4), to);
+      arm[to + 3] = 255;
+    }
+  }
 
   // Bound each strip to its opaque texels, including half a pixel on each edge.
   // Tighter bounds keep the inside of the sleeve from folding over at the elbow.
@@ -155,26 +160,15 @@ export async function createPetPortrait(canvas) {
     }
   }
 
-  function paintArm(shoulderTurn, elbowBend, wrist, sway, bob, fabric) {
+  function paintArm(shoulderTurn, elbowBend, wrist, sway, bob) {
+    if (elbowBend === null) return;
     const rootX = insetX + sway * 1.28;
     const rootY = 4 + bob;
-    if (elbowBend === null) {
-      const handX = Math.ceil(rootX + fabric * .16 - .5);
-      const handY = Math.ceil(rootY - .5);
-      for (let y = height; y < armBottom; y += 1) {
-        for (let x = 0; x < armWidth; x += 1) {
-          const from = ((y - armTop) * armWidth + x) * 4;
-          const to = ((y + handY) * canvas.width + x + handX) * 4;
-          if (arm[from + 3]) frame.data.set(arm.subarray(from, from + 4), to);
-        }
-      }
-      return;
-    }
 
     // The shoulder anchors the sleeve. Integrate down one continuous arm so
     // the bend, cuff and hand always share edges with the neighboring strip.
     const rotation = (y) => shoulderTurn * ease((y - 42) / 12) +
-      elbowBend * ease((y - 59) / 40) + wrist * ease((y - 109) / 14);
+      elbowBend * ease((y - 59) / 40) + wrist * ease((y - 106) / 10);
     const depth = 1 - .34 * Math.sin(elbowBend) ** 2 - .05 * ease(elbowBend / 2);
     let row = armTop - .5;
     const shoulderX = armCenter(row);
@@ -192,10 +186,12 @@ export async function createPetPortrait(canvas) {
       const above = bounds[Math.max(0, Math.floor(row) - armTop)];
       const below = bounds[Math.min(bounds.length - 1, Math.ceil(row) - armTop)];
       const angle = rotation(row);
+      // Retain the forearm's perspective without squeezing the finger detail.
+      const widthScale = depth + (1 - depth) * ease((row - 106) / 10);
       const edge = (col) => {
         const offset = col - armCenter(row);
         return {
-          x: rootX + shoulderX + (x - shoulderX + offset * Math.cos(angle)) * depth,
+          x: rootX + shoulderX + (x - shoulderX) * depth + offset * Math.cos(angle) * widthScale,
           y: rootY + y + offset * Math.sin(angle),
           col,
           row
@@ -218,7 +214,7 @@ export async function createPetPortrait(canvas) {
     output.fill(0);
     groundShadow([[insetX + 12, 215], [insetX + 59, 213], [insetX + 79, 218],
       [insetX + 63, 221], [insetX + 18, 221]]);
-    paintArm(shoulderTurn, elbowBend, wrist, sway, bob, fabric);
+    paintArm(shoulderTurn, elbowBend, wrist, sway, bob);
     for (let y = 0; y < canvas.height; y += 1) {
       const row = y - 4 - bob;
       const hem = ease((row - 64) / 51);
@@ -246,17 +242,22 @@ export async function createPetPortrait(canvas) {
             output[to + 3] = 255;
           }
         }
-        if (sourceX < 0 || sourceX >= width || sourceY < 0 || sourceY >= height) continue;
-        const movingSleeve = elbowBend !== null && sourceY >= armTop;
-        if (movingSleeve && sourceX < sleeveRight(sourceY)) continue;
-        const from = (sourceY * width + sourceX) * 4;
-        if (!pixels[from + 3]) continue;
+        if (sourceX < 0 || sourceX >= width || sourceY < 0 || sourceY >= armBottom) continue;
+        const isArm = sourceY >= armTop && sourceX < sleeveRight(sourceY);
+        if (isArm && elbowBend !== null) continue;
+        const isHand = isArm && sourceY >= handTop;
+        if (!isHand && sourceY >= height) continue;
+        const texture = isHand ? arm : pixels;
+        const from = isHand
+          ? ((sourceY - armTop) * armWidth + sourceX) * 4
+          : (sourceY * width + sourceX) * 4;
+        if (!texture[from + 3]) continue;
         const openMouth = mouth > 0 && sourceY >= 32 && sourceY < 32 + mouth &&
           sourceX >= 46 && sourceX <= 50;
-        output[to] = openMouth ? 36 : pixels[from];
-        output[to + 1] = openMouth ? 24 : pixels[from + 1];
-        output[to + 2] = openMouth ? 21 : pixels[from + 2];
-        output[to + 3] = pixels[from + 3];
+        output[to] = openMouth ? 36 : texture[from];
+        output[to + 1] = openMouth ? 24 : texture[from + 1];
+        output[to + 2] = openMouth ? 21 : texture[from + 2];
+        output[to + 3] = texture[from + 3];
       }
     }
     ctx.putImageData(frame, 0, 0);
