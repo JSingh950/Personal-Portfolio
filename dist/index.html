@@ -11,10 +11,10 @@
   <meta property="og:type" content="website">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="preload" href="assets/fonts/dm-sans.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="laptop.css?v=no-divider">
+  <link rel="stylesheet" href="laptop.css?v=project-showcase">
   <script src="assets/vendor/gsap.min.js" defer></script>
   <script src="assets/vendor/ScrollTrigger.min.js" defer></script>
-  <script src="app.js?v=clean-opening" defer></script>
+  <script src="app.js?v=project-showcase" defer></script>
   <script src="laptop.js?v=uppercase-jm" defer></script>
 </head>
 <body>
@@ -47,19 +47,32 @@
             </div>
             <div class="os-panels">
               <section class="os-panel os-about" id="about" role="tabpanel" aria-labelledby="tab-about" tabindex="0">
-                <div class="about-copy"><p class="os-eyebrow">HELLO, WORLD. HELLO, YOU.</p><h2>I’m Jeeyan.<br><em>I connect the dots.</em></h2><p>Computer Science major. Business minor. Founder of Affinity. I build intelligent systems with people in mind.</p><p class="secondary-copy">From local AI agents and transportation research to investment analysis and campus leadership, I’m drawn to the whole journey: understand the problem, build something useful, bring people along.</p><div class="os-tags"><span>NJIT ’28</span><span>AI engineering</span><span>Business thinking</span></div><a class="os-link" href="assets/jeeyan-mhajan-resume.pdf" target="_blank" rel="noopener">The full picture / Resume ↗</a></div>
-                <figure class="profile-portrait"><img src="assets/jeeyan-portrait.jpg" alt="Jeeyan Mhajan smiling" width="800" height="800"><figcaption><span>NEW JERSEY ROOTS.</span><span>A WIDER HORIZON. ↗</span></figcaption></figure>
+                <div class="about-copy"><h2>I’m Jeeyan Mhajan.</h2><p>Computer Science major. Business minor. Founder of Affinity. I build intelligent systems with people in mind.</p><p class="secondary-copy">From local AI agents and transportation research to investment analysis and campus leadership, I’m drawn to the whole journey: understand the problem, build something useful, bring people along.</p><div class="os-tags"><span>NJIT ’28</span><span>AI engineering</span><span>Business thinking</span></div><a class="os-link" href="assets/jeeyan-mhajan-resume.pdf" target="_blank" rel="noopener">View resume ↗</a></div>
+                <figure class="profile-portrait"><img src="assets/jeeyan-portrait.jpg" alt="Jeeyan Mhajan smiling" width="800" height="800"><figcaption>Jeeyan Mhajan</figcaption></figure>
               </section>
               <section class="os-panel" id="work" role="tabpanel" aria-labelledby="tab-work" tabindex="0">
-                <div class="panel-heading"><div><p class="os-eyebrow">SELECTED EXPERIMENTS / 01—06</p><h2>Built with <em>intent.</em></h2></div><p>Ideas become useful<br>when you build them.</p></div>
+                <div class="panel-heading work-heading"><h2>Selected work</h2><span>6 projects</span></div>
                 <div class="os-projects">
-                  <button data-project="affinity" aria-label="Explore Affinity"><span class="project-art affinity-art" aria-hidden="true"><i></i><i></i><b>a<span>i</span></b></span><span class="project-info"><small>01 / AGENTIC AI</small><strong>Affinity</strong><span>Intelligence, on your terms.</span></span><span class="project-arrow">↗</span></button>
-                  <button data-project="neurosim" aria-label="Explore NeuroSim Pro"><span class="project-art neuro-art" aria-hidden="true">⌘<i></i></span><span class="project-info"><small>02 / 3D + VOICE AI</small><strong>NeuroSim Pro</strong><span>Learn through interaction.</span></span><span class="project-arrow">↗</span></button>
-                  <button data-project="memory" aria-label="Explore the memory assistant"><span class="project-art memory-art" aria-hidden="true"><i></i></span><span class="project-info"><small>03 / EDGE AI</small><strong>A memory assistant</strong><span>A little help remembering.</span></span><span class="project-arrow">↗</span></button>
-                  <button data-project="campus" aria-label="Explore Campus Shield"><span class="project-art campus-art" aria-hidden="true">＋</span><span class="project-info"><small>04 / SWIFTUI</small><strong>Campus Shield</strong><span>Closer to help.</span></span><span class="project-arrow">↗</span></button>
-                  <button data-project="permit" aria-label="Explore permit and zoning compliance"><span class="project-art permit-art" aria-hidden="true"><i></i><b>✓</b></span><span class="project-info"><small>05 / APPLIED ML</small><strong>Permit & zoning</strong><span>Complex rules. Clear answers.</span></span><span class="project-arrow">↗</span></button>
-                  <button data-project="stock" aria-label="Explore stock prediction research"><span class="project-art stock-art" aria-hidden="true"><svg viewBox="0 0 100 70"><path d="M0 55L12 42L22 49L38 26L49 33L60 12L72 24L87 5L100 12"/></svg></span><span class="project-info"><small>06 / FINANCIAL ML</small><strong>Market signals</strong><span>Patterns into perspective.</span></span><span class="project-arrow">↗</span></button>
-                </div><p class="panel-note">Independent builds & team prototypes. Select a project to explore.</p>
+                  <button class="featured-project" type="button" data-project="affinity" aria-label="Explore Affinity">
+                    <span class="featured-copy">
+                      <span class="project-category">Featured project</span>
+                      <strong>Affinity</strong>
+                      <span class="featured-description">Locally hosted AI agents for professional services.</span>
+                      <span class="case-study-link">Read case study <span aria-hidden="true">↗</span></span>
+                    </span>
+                    <span class="project-flow">
+                      <span class="flow-title">How Affinity works</span>
+                      <span class="flow-step"><span class="flow-dot"></span> Goal</span>
+                      <span class="flow-step"><span class="flow-dot"></span> Local model plans</span>
+                      <span class="flow-step"><span class="flow-dot"></span> Agent runs workflow</span>
+                    </span>
+                  </button>
+                  <button class="project-row" type="button" data-project="neurosim" aria-label="Explore NeuroSim Pro"><span><strong>NeuroSim Pro</strong><small>3D learning & voice AI</small></span><span aria-hidden="true">↗</span></button>
+                  <button class="project-row" type="button" data-project="memory" aria-label="Explore the memory assistant"><span><strong>A memory assistant</strong><small>Edge AI & computer vision</small></span><span aria-hidden="true">↗</span></button>
+                  <button class="project-row" type="button" data-project="campus" aria-label="Explore Campus Shield"><span><strong>Campus Shield</strong><small>Campus safety on iOS</small></span><span aria-hidden="true">↗</span></button>
+                  <button class="project-row" type="button" data-project="permit" aria-label="Explore permit and zoning compliance"><span><strong>Permit & zoning</strong><small>AI-assisted compliance</small></span><span aria-hidden="true">↗</span></button>
+                  <button class="project-row" type="button" data-project="stock" aria-label="Explore stock prediction research"><span><strong>Market signals</strong><small>Machine-learning research</small></span><span aria-hidden="true">↗</span></button>
+                </div>
               </section>
               <section class="os-panel" id="experience" role="tabpanel" aria-labelledby="tab-experience" tabindex="0">
                 <div class="panel-heading"><div><p class="os-eyebrow">THE JOURNEY SO FAR</p><h2>Different rooms.<br><em>A wider perspective.</em></h2></div><a class="os-link" href="assets/jeeyan-mhajan-resume.pdf" target="_blank" rel="noopener">Full resume ↗</a></div>
@@ -75,7 +88,14 @@
                 <div class="os-people"><article><span class="people-index">01 / SHOW UP</span><strong>600+</strong><h3>Students represented.</h3><p>President, Laurel Hall Council.<br>Listening, organizing, and turning shared ideas into action.</p></article><article><span class="people-index">02 / BRING PEOPLE TOGETHER</span><strong>Together.</strong><h3>Community, in practice.</h3><p>Sikh Student Association secretary. EcoHighlander. Former Student Senate secretary. Peer tutor.</p></article><article><span class="people-index">03 / BRING THE ENERGY</span><strong>And yes.</strong><h3>NJIT’s Highlander mascot.</h3><p>Sometimes the best way to connect with people is to get out of your own head—and into a very different one.</p></article></div>
               </section>
               <section class="os-panel os-connect" id="contact" role="tabpanel" aria-labelledby="tab-connect" tabindex="0">
-                <p class="os-eyebrow">THE NEXT TAB ISN’T WRITTEN YET</p><h2>What should we<br><em>build together?</em></h2><p>AI, research, a new venture, or a good problem.<br>I’d love to hear about it.</p><a class="os-email" href="mailto:jsm88@njit.edu">jsm88@njit.edu <span>↗</span></a><div class="os-socials"><a href="https://www.linkedin.com/in/jeeyanmhajan/" target="_blank" rel="noopener">LinkedIn ↗</a><a href="https://github.com/JSingh950" target="_blank" rel="noopener">GitHub ↗</a><a href="assets/jeeyan-mhajan-resume.pdf" target="_blank" rel="noopener">Resume ↗</a><span>© <span id="year">2026</span> Jeeyan Mhajan</span></div>
+                <h2>Let’s talk.</h2>
+                <p>Get in touch about AI engineering, research, or a project you’re building.</p>
+                <div class="contact-address">
+                  <a class="os-email" href="mailto:jsm88@njit.edu">jsm88@njit.edu</a>
+                  <button class="copy-email" type="button" hidden>Copy email</button>
+                </div>
+                <p class="copy-status" role="status"></p>
+                <div class="os-socials"><a href="https://www.linkedin.com/in/jeeyanmhajan/" target="_blank" rel="noopener">LinkedIn ↗</a><a href="https://github.com/JSingh950" target="_blank" rel="noopener">GitHub ↗</a><a href="assets/jeeyan-mhajan-resume.pdf" target="_blank" rel="noopener">Resume ↗</a><span>© <span id="year">2026</span> Jeeyan Mhajan</span></div>
               </section>
             </div>
             <div class="os-footer"><span><i></i> CURIOSITY IS THE OPERATING SYSTEM.</span><span id="os-page-count">01 / 05</span></div>

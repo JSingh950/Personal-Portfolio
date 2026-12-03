@@ -89,6 +89,26 @@
     if (e.target === dialog && (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom)) dialog.close();
   });
   dialog.addEventListener('close', () => { document.body.classList.remove('modal-open'); trigger?.focus({ preventScroll: true }); });
+  const copyEmail = document.querySelector('.copy-email');
+  const copyStatus = document.querySelector('.copy-status');
+  const address = document.querySelector('.os-email');
+  if (navigator.clipboard?.writeText) {
+    copyEmail.hidden = false;
+    copyEmail.addEventListener('click', async () => {
+      copyStatus.textContent = '';
+      try {
+        await navigator.clipboard.writeText(address.textContent.trim());
+        copyStatus.textContent = 'Email copied.';
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(address);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        copyStatus.textContent = 'Email selected. Use your copy shortcut.';
+      }
+    });
+  }
   document.fonts.ready.then(() => window.ScrollTrigger?.refresh());
   document.querySelector('#year').textContent = new Date().getFullYear();
 })();
