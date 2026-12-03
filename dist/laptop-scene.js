@@ -201,7 +201,7 @@ export function createLaptopScene(mount, screen, onFailure) {
       placeMarker(shellMarker, lid, -2.8, 3.6, -.1);
       placeMarker(hingeMarker, rig, 2.8, .2, -1.9);
     }
-    if (screen && !screenFocus) {
+    if (!screenFocus) {
       projection.copy(pixelToViewport).multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse).multiply(lid.matrixWorld).multiply(pixelToScreen);
       const e = projection.elements, divisor = e[15];
       for (let i = 0; i < 16; i++) cssValues[i] = e[i] / divisor;
