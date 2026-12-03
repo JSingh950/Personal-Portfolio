@@ -6,7 +6,6 @@
   const close = pet.querySelector('.pet-close');
   const status = pet.querySelector('.pet-status');
   const audio = new Audio();
-  const voiceUrl = 'assets/byte-greeting.mp3';
   let greetingTimer;
   let waveTimer;
 
@@ -70,13 +69,17 @@
     greetingTimer = setTimeout(() => setOpen(false), 10000);
   }
 
-  // Only offer playback when the generated audio is deployed.
-  fetch(voiceUrl, { method: 'HEAD' })
-    .then(response => {
-      if (!response.ok || !response.headers.get('content-type')?.startsWith('audio/')) return;
+  // Prefer the ElevenLabs recording when available, then use the sample.
+  async function loadGreeting() {
+    const sources = ['assets/byte-greeting.mp3', 'assets/byte-greeting-sample.m4a'];
+    for (const source of sources) {
+      const response = await fetch(source, { method: 'HEAD' }).catch(() => null);
+      if (!response?.ok || !response.headers.get('content-type')?.startsWith('audio/')) continue;
       audio.preload = 'none';
-      audio.src = voiceUrl;
+      audio.src = source;
       play.hidden = false;
-    })
-    .catch(() => {});
+      return;
+    }
+  }
+  loadGreeting();
 })();
