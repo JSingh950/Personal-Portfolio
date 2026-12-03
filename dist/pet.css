@@ -1,6 +1,5 @@
 .site-pet {
   --pet-width: 168px;
-  --pet-height: 180px;
   position: fixed;
   right: max(14px, env(safe-area-inset-right));
   bottom: max(14px, env(safe-area-inset-bottom));
@@ -10,7 +9,7 @@
 .pet-character {
   display: block;
   width: var(--pet-width);
-  height: var(--pet-height);
+  height: auto;
   image-rendering: pixelated;
 }
 .pet-bubble {
@@ -32,13 +31,12 @@
 .pet-close { position: absolute; right: 3px; top: 3px; width: 30px; height: 30px; font-size: 20px; }
 .pet-status:empty { display: none; }
 @media (max-width: 900px) {
-  .site-pet { --pet-width: 126px; --pet-height: 135px; }
+  .site-pet { --pet-width: 126px; }
   .screen-focus .site-pet {
     --pet-width: 84px;
-    --pet-height: 90px;
     bottom: 5px;
   }
 }
 @media (max-height: 540px) {
-  .site-pet { --pet-width: 84px; --pet-height: 90px; }
+  .site-pet { --pet-width: 84px; }
 }

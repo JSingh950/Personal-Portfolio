@@ -1,6 +1,7 @@
 import { createPetSprite } from './pet-sprite.js?v=cloth-motion';
+import { createPetPortrait } from './pet-portrait.js';
 
-(() => {
+(async () => {
   const pet = document.querySelector('.site-pet');
   const bubble = pet.querySelector('.pet-bubble');
   const trigger = pet.querySelector('.pet-trigger');
@@ -9,10 +10,14 @@ import { createPetSprite } from './pet-sprite.js?v=cloth-motion';
   const status = pet.querySelector('.pet-status');
   const audio = new Audio();
   let greetingTimer;
-  const draw = createPetSprite(pet.querySelector('canvas'));
+  const canvas = pet.querySelector('canvas');
+  const draw = await createPetPortrait(canvas).catch(() => {
+    canvas.width = 84;
+    canvas.height = 90;
+    return createPetSprite(canvas);
+  });
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let motionFrame;
-  let blinkTimer;
   let mouthTimer;
   let speaking = false;
   let pose = {};
@@ -21,7 +26,6 @@ import { createPetSprite } from './pet-sprite.js?v=cloth-motion';
 
   function clearMotion() {
     cancelAnimationFrame(motionFrame);
-    clearTimeout(blinkTimer);
     motionFrame = undefined;
     pose = {};
   }
@@ -60,6 +64,7 @@ import { createPetSprite } from './pet-sprite.js?v=cloth-motion';
       const flick = Math.sin((ms - 300) / 62);
       return {
         waveAngle: raised > .13 ? 2.25 * (1 - raised) + .19 * flick * raised : null,
+        greeting: raised * (1 + .15 * flick),
         sway: -2 * raised,
         bob: -raised,
         fabric: 3 * (raised - lift(delayed)) + 1.35 * lift(delayed) * Math.sin((delayed - 300) / 62)
@@ -157,12 +162,10 @@ import { createPetSprite } from './pet-sprite.js?v=cloth-motion';
     if (idleBeat % 3 === 0) {
       shiftStance();
     } else {
-      pose = { blink: true };
-      render();
-      blinkTimer = setTimeout(() => {
-        pose = {};
-        render();
-      }, 150);
+      animate(720, (ms, delayed) => ({
+        bob: -1.5 * Math.sin(ms / 720 * Math.PI),
+        fabric: 1.8 * Math.sin(delayed / 720 * Math.PI)
+      }));
     }
   }, 3700);
   let firstVisit = true;
