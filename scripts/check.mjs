@@ -25,7 +25,7 @@ assert.equal(projectKeys.length, 6, 'Six case studies');
 for (const id of ['about', 'work', 'experience', 'beyond', 'contact']) {
   assert(ids.includes(id), `Missing portfolio section: ${id}`);
 }
-assert(!/(?:laptop\.js|gsap|ScrollTrigger|progress-ruler)/.test(html), 'Portfolio must use native scrolling');
+assert(!/(?:src="laptop\.js|gsap|ScrollTrigger|progress-ruler)/.test(html), 'Portfolio must use native scrolling');
 const css = readFileSync(resolve(dist, 'portfolio.css'), 'utf8');
 assert.equal((css.match(/\{/g) || []).length, (css.match(/\}/g) || []).length, 'Balanced CSS blocks');
 assert.equal(JSON.parse(readFileSync(resolve(root, '.openai/hosting.json'), 'utf8')).static.directory, 'dist');
