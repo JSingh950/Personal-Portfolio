@@ -28,17 +28,23 @@ const color = {
 export function createPetSprite(canvas) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return () => {};
+  let deform;
 
   function rect(tone, x, y, width, height) {
+    if (deform) {
+      shape(tone, [[x, y], [x + width, y], [x + width, y + height], [x, y + height]]);
+      return;
+    }
     ctx.fillStyle = color[tone];
     ctx.fillRect(x, y, width, height);
   }
 
   // Rasterize silhouettes directly to whole pixels so diagonals stay crisp.
   function shape(tone, points) {
+    if (deform) points = points.map(deform);
     ctx.fillStyle = color[tone];
     const ys = points.map((point) => point[1]);
-    for (let y = Math.min(...ys); y < Math.max(...ys); y += 1) {
+    for (let y = Math.floor(Math.min(...ys)); y < Math.max(...ys); y += 1) {
       const scan = y + .5;
       const crossings = [];
       points.forEach(([x, top], index) => {
@@ -86,17 +92,20 @@ export function createPetSprite(canvas) {
     ctx.restore();
   }
 
-  function raisedArm(arm) {
-    const reach = arm === 2 ? 3 : 0;
-    const lift = arm === 2 ? -1 : 0;
-    shape('edge', [[53, 47], [59, 45], [63, 51], [66 + reach, 39], [74 + reach, 42], [70, 56], [65, 61], [59, 61], [54, 56]]);
-    shape('ink', [[54, 48], [59, 46], [63, 53], [67 + reach, 40], [73 + reach, 42], [69, 56], [65, 60], [60, 60], [55, 55]]);
-    shape('cloth', [[55, 49], [59, 48], [63, 54], [68 + reach, 42], [72 + reach, 43], [68, 55], [64, 59], [60, 59]]);
-    shape('clothLight', [[57, 49], [59, 49], [62, 55], [65, 54], [69 + reach, 43], [71 + reach, 44], [67, 55], [63, 57], [60, 56]]);
+  function raisedArm(waveAngle) {
+    const cos = Math.cos(waveAngle);
+    const sin = Math.sin(waveAngle);
+    const foreshorten = 1 - .17 * Math.max(0, sin);
+    deform = ([x, y]) => [
+      55 + ((x - 55) * cos - (y - 49) * sin) * foreshorten,
+      49 + (x - 55) * sin + (y - 49) * cos
+    ];
+    shape('edge', [[53, 47], [59, 45], [63, 51], [66, 39], [74, 42], [70, 56], [65, 61], [59, 61], [54, 56]]);
+    shape('ink', [[54, 48], [59, 46], [63, 53], [67, 40], [73, 42], [69, 56], [65, 60], [60, 60], [55, 55]]);
+    shape('cloth', [[55, 49], [59, 48], [63, 54], [68, 42], [72, 43], [68, 55], [64, 59], [60, 59]]);
+    shape('clothLight', [[57, 49], [59, 49], [62, 55], [65, 54], [69, 43], [71, 44], [67, 55], [63, 57], [60, 56]]);
     rect('gold', 65, 56, 1, 1);
 
-    ctx.save();
-    ctx.translate(reach, lift);
     shape('shirtShade', [[67, 38], [74, 39], [73, 43], [66, 41]]);
     rect('shirt', 68, 39, 5, 1);
     shape('ink', [[65, 32], [66, 29], [69, 29], [70, 31], [69, 26], [71, 25], [72, 27], [72, 23], [75, 23], [75, 26], [77, 25], [78, 28], [80, 27], [81, 30], [79, 36], [76, 40], [71, 41], [67, 38]]);
@@ -105,10 +114,10 @@ export function createPetSprite(canvas) {
     rect('skinLight', 73, 26, 1, 3);
     rect('skinLight', 76, 28, 1, 3);
     rect('glint', 72, 35, 2, 2);
-    ctx.restore();
+    deform = null;
   }
 
-  function suit(step) {
+  function suit(step, fabric) {
     shoe(22, step < 0 ? 77 : 79, false);
     shoe(48, step > 0 ? 75 : 77, true);
     shape('edge', [[26, 63], [57, 63], [55, 70], [61, 79], [49, 81], [41, 73], [36, 82], [23, 81]]);
@@ -120,6 +129,12 @@ export function createPetSprite(canvas) {
     rect('clothShine', 28, 77, 2, 1);
     rect('cloth', 26, 79, 7, 1);
 
+    // The jacket pivots at the shoulders, with more travel at the free hem.
+    deform = ([x, y]) => {
+      const drape = Math.max(0, (y - 43) / 30);
+      const side = x < 41 ? -1 : 1;
+      return [x + fabric * drape ** 1.6, y + side * fabric * drape * .3];
+    };
     shape('edge', [[33, 40], [49, 40], [58, 44], [60, 49], [58, 58], [59, 70], [54, 73], [44, 72], [41, 69], [37, 73], [25, 72], [23, 68], [24, 55], [22, 48], [25, 44]]);
     shape('ink', [[33, 41], [49, 41], [57, 45], [59, 49], [57, 58], [58, 70], [53, 72], [44, 71], [41, 68], [36, 72], [26, 71], [24, 68], [25, 55], [23, 48], [26, 45]]);
     shape('cloth', [[32, 43], [48, 42], [56, 46], [57, 51], [55, 59], [57, 69], [52, 71], [45, 70], [41, 67], [36, 71], [27, 70], [26, 67], [27, 55], [25, 49], [26, 46]]);
@@ -145,6 +160,7 @@ export function createPetSprite(canvas) {
     rect('ink', 39, 65, 1, 3);
     rect('ink', 44, 64, 1, 3);
     rect('gold', 24, 48, 1, 1);
+    deform = null;
   }
 
   function turban() {
@@ -205,15 +221,21 @@ export function createPetSprite(canvas) {
     turban();
   }
 
-  return ({ arm = 0, step = 0, blink = false, speaking = false, mouth = false } = {}) => {
+  return ({ waveAngle = null, step = 0, sway = 0, bob = 0, fabric = 0, blink = false, speaking = false, mouth = false } = {}) => {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     shape('shadow', [[20, 84], [30, 82], [56, 81], [66, 83], [62, 86], [28, 88]]);
     ctx.save();
-    ctx.translate(step * 2, step ? -1 : 0);
+    ctx.translate(Math.round(sway), Math.round(bob));
+    deform = ([x, y]) => [x - fabric * Math.max(0, (y - 48) / 24) * .45, y];
     loweredArm('near');
-    if (arm) raisedArm(arm);
-    else loweredArm('far');
-    suit(step);
+    if (waveAngle === null) {
+      loweredArm('far');
+      deform = null;
+    } else {
+      deform = null;
+      raisedArm(waveAngle);
+    }
+    suit(step, fabric);
     head(blink, speaking, mouth);
     ctx.restore();
   };

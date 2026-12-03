@@ -1,4 +1,4 @@
-import { createPetSprite } from './pet-sprite.js?v=folded-turban';
+import { createPetSprite } from './pet-sprite.js?v=cloth-motion';
 
 (() => {
   const pet = document.querySelector('.site-pet');
@@ -11,28 +11,74 @@ import { createPetSprite } from './pet-sprite.js?v=folded-turban';
   let greetingTimer;
   const draw = createPetSprite(pet.querySelector('canvas'));
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  let motionTimers = [];
+  let motionFrame;
+  let blinkTimer;
   let mouthTimer;
   let speaking = false;
-  let arm = 0;
+  let pose = {};
   let mouth = false;
-  const render = (pose = {}) => draw({ arm, speaking, mouth, ...pose });
+  const render = () => draw({ ...pose, speaking, mouth });
 
   function clearMotion() {
-    motionTimers.forEach(clearTimeout);
-    motionTimers = [];
-    arm = 0;
+    cancelAnimationFrame(motionFrame);
+    clearTimeout(blinkTimer);
+    motionFrame = undefined;
+    pose = {};
+  }
+
+  const smooth = (value) => {
+    const t = Math.min(1, Math.max(0, value));
+    return t * t * (3 - 2 * t);
+  };
+
+  function animate(duration, sample) {
+    if (reducedMotion.matches || document.hidden) return;
+    clearMotion();
+    const start = performance.now();
+    let lastPaint = -Infinity;
+    function frame(now) {
+      const elapsed = now - start;
+      if (elapsed >= duration || document.hidden) {
+        clearMotion();
+        render();
+        return;
+      }
+      if (elapsed - lastPaint >= 1000 / 32) {
+        pose = sample(Math.max(0, elapsed), Math.max(0, elapsed - 85));
+        render();
+        lastPaint = elapsed;
+      }
+      motionFrame = requestAnimationFrame(frame);
+    }
+    motionFrame = requestAnimationFrame(frame);
   }
 
   function wave() {
-    if (reducedMotion.matches || document.hidden) return;
-    clearMotion();
-    motionTimers = [1, 2, 1, 2, 1, 0].map((pose, index) =>
-      setTimeout(() => {
-        arm = pose;
-        render();
-      }, index * 145)
-    );
+    const lift = (ms) => smooth(ms / 310) * (1 - smooth((ms - 1010) / 350));
+    animate(1480, (ms, delayed) => {
+      const raised = lift(ms);
+      const flick = Math.sin((ms - 300) / 62);
+      return {
+        waveAngle: raised > .13 ? 2.25 * (1 - raised) + .19 * flick * raised : null,
+        sway: -2 * raised,
+        bob: -raised,
+        fabric: 3 * (raised - lift(delayed)) + 1.35 * lift(delayed) * Math.sin((delayed - 300) / 62)
+      };
+    });
+  }
+
+  function shiftStance() {
+    animate(1120, (ms, delayed) => {
+      const stride = Math.sin(ms / 1030 * 2 * Math.PI);
+      const follow = Math.sin(delayed / 1030 * 2 * Math.PI);
+      const settle = 1 - smooth((ms - 880) / 150);
+      return {
+        sway: 5 * stride * settle,
+        bob: -1.5 * Math.abs(stride) * settle,
+        step: Math.abs(stride) > .55 && settle > .5 ? Math.sign(stride) : 0,
+        fabric: 4 * (stride - follow) * settle
+      };
+    });
   }
 
   function setOpen(open) {
@@ -91,12 +137,17 @@ import { createPetSprite } from './pet-sprite.js?v=folded-turban';
     clearMotion();
     setSpeaking(speaking);
   });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) return;
+    clearMotion();
+    render();
+  });
 
   render();
   pet.hidden = false;
   let idleBeat = 0;
   setInterval(() => {
-    if (document.hidden || reducedMotion.matches || arm) return;
+    if (document.hidden || reducedMotion.matches || motionFrame !== undefined) return;
     idleBeat += 1;
     if (speaking) return;
     if (idleBeat % 4 === 0) {
@@ -104,12 +155,14 @@ import { createPetSprite } from './pet-sprite.js?v=folded-turban';
       return;
     }
     if (idleBeat % 3 === 0) {
-      motionTimers = [-1, 1, 0].map((step, index) =>
-        setTimeout(() => render({ step }), index * 130)
-      );
+      shiftStance();
     } else {
-      render({ blink: true });
-      motionTimers = [setTimeout(() => render(), 150)];
+      pose = { blink: true };
+      render();
+      blinkTimer = setTimeout(() => {
+        pose = {};
+        render();
+      }, 150);
     }
   }, 3700);
   let firstVisit = true;
