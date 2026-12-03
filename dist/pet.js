@@ -1,3 +1,5 @@
+import { createPetSprite } from './pet-sprite.js';
+
 (() => {
   const pet = document.querySelector('.site-pet');
   const bubble = pet.querySelector('.pet-bubble');
@@ -7,12 +9,22 @@
   const status = pet.querySelector('.pet-status');
   const audio = new Audio();
   let greetingTimer;
-  let waveTimer;
+  const draw = createPetSprite(pet.querySelector('canvas'));
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let waveTimers = [];
+  let speaking = false;
+  let arm = 0;
+  const render = (pose = {}) => draw({ arm, speaking, ...pose });
 
   function wave() {
-    clearTimeout(waveTimer);
-    pet.classList.add('pet-wave');
-    waveTimer = setTimeout(() => pet.classList.remove('pet-wave'), 1000);
+    if (reducedMotion.matches || document.hidden) return;
+    waveTimers.forEach(clearTimeout);
+    waveTimers = [1, 2, 1, 2, 0].map((pose, index) =>
+      setTimeout(() => {
+        arm = pose;
+        render();
+      }, index * 170)
+    );
   }
 
   function setOpen(open) {
@@ -22,9 +34,10 @@
     if (!open) audio.pause();
   }
 
-  function setSpeaking(speaking) {
-    pet.classList.toggle('pet-talking', speaking);
-    play.textContent = speaking ? 'Stop greeting' : 'Play greeting';
+  function setSpeaking(active) {
+    speaking = active;
+    render();
+    play.textContent = active ? 'Stop greeting' : 'Play greeting';
   }
 
   trigger.addEventListener('click', () => {
@@ -57,7 +70,19 @@
     }
   });
 
+  render();
   pet.hidden = false;
+  let idleBeat = 0;
+  setInterval(() => {
+    if (document.hidden || reducedMotion.matches || arm) return;
+    idleBeat += 1;
+    if (idleBeat % 4 === 0 && !speaking) {
+      wave();
+      return;
+    }
+    render({ blink: true, step: idleBeat % 2 });
+    setTimeout(() => render(), 180);
+  }, 3700);
   let firstVisit = true;
   try {
     firstVisit = sessionStorage.getItem('byte-greeted') !== 'true';
