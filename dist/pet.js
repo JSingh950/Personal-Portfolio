@@ -1,7 +1,7 @@
 import { createPetSprite } from './pet-sprite.js?v=cloth-motion';
-import { createPetPortrait } from './pet-portrait.js?v=connected-wave';
-import { createPetAtlas } from './pet-atlas.js?v=gentle-wave';
-import { clipFrame, clips, sampleClip, smooth } from './pet-poses.js?v=gentle-wave';
+import { createPetPortrait } from './pet-portrait.js?v=full-arm-wave';
+import { createPetAtlas } from './pet-atlas.js?v=full-arm-wave';
+import { clipFrame, clips, sampleClip, smooth } from './pet-poses.js?v=full-arm-wave';
 
 (async () => {
   const pet = document.querySelector('.site-pet');
@@ -37,7 +37,7 @@ import { clipFrame, clips, sampleClip, smooth } from './pet-poses.js?v=gentle-wa
     }
     draw({
       ...pose,
-      waveAngle: canvas.height === 90 ? pose.fallbackWaveAngle : pose.waveAngle,
+      waveAngle: pose.fallbackWaveAngle,
       speaking: speaking && mouth > 0,
       mouth
     });

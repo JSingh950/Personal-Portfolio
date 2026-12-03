@@ -30,7 +30,8 @@ function wavePose(ms) {
     break;
   }
   return {
-    waveAngle: raised > .002 ? 2.36 * raised : null,
+    shoulderTurn: .29 * lift(ms + 45),
+    elbowBend: raised > .002 ? 2.04 * raised + .24 * wrist : null,
     fallbackWaveAngle: raised > .13 ? 2.25 * (1 - raised) + wrist : null,
     wrist,
     sway: -.65 * follow,
