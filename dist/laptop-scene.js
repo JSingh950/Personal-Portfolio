@@ -1,11 +1,13 @@
 import * as THREE from './assets/vendor/three.module.min.js';
-import { createLaptopWater } from './laptop-water.js?v=water-drift';
+import { createLaptopWater } from './laptop-water.js?v=independent-water';
 
 // An original, procedural model. All hardware shares one rig; only the lid hinges.
 export function createLaptopScene(mount, screen, onFailure) {
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NoToneMapping;
+  renderer.autoClear = false;
+  renderer.info.autoReset = false;
   renderer.setClearColor(0x000000, 0);
   mount.append(renderer.domElement);
   const scene = new THREE.Scene();
@@ -14,7 +16,7 @@ export function createLaptopScene(mount, screen, onFailure) {
   scene.add(rig);
   const owned = new Set();
   const own = value => (owned.add(value), value);
-  const water = createLaptopWater(scene, own);
+  const water = createLaptopWater(own);
   // Matte flats and a narrow reflected band give the silhouette an inked-metal finish.
   // Local bevel normals keep the bright reflection off the broad faces.
   const lightDirection = { value: new THREE.Vector3() };
@@ -269,9 +271,14 @@ export function createLaptopScene(mount, screen, onFailure) {
 
   let width = 1, height = 1, mobile = false, disposed = false;
   let waterFrame = 0, lastWaterTick = 0, lastRender = -Infinity;
+  let playWater = false, showModel = true;
 
   function render() {
-    renderer.render(scene, camera);
+    renderer.info.reset();
+    renderer.clear();
+    // Water has its own fixed camera. Composite the scroll-driven model over it.
+    if (playWater) water.render(renderer);
+    if (showModel) renderer.render(scene, camera);
     lastRender = performance.now();
   }
 
@@ -307,12 +314,14 @@ export function createLaptopScene(mount, screen, onFailure) {
     width = mount.clientWidth; height = mount.clientHeight; mobile = width <= 900;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.25 : 1.75));
     renderer.setSize(width, height, false); camera.aspect = width / height; camera.updateProjectionMatrix();
+    water.resize(camera.aspect, mobile);
     pixelToViewport.set(width / 2, 0, 0, width / 2, 0, -height / 2, 0, height / 2, 0, 0, 1, 0, 0, 0, 0, 1);
   }
-  function update(state, showScreen, screenFocus) {
+  function update(state, showScreen, screenFocus, animateWater) {
     if (disposed || document.hidden) return;
-    const waterVisible = water.update(state, mobile);
-    if (!screenFocus && waterVisible) {
+    showModel = !screenFocus;
+    playWater = animateWater;
+    if (playWater) {
       if (!waterFrame) waterFrame = requestAnimationFrame(driftWater);
     } else stopWater();
     rig.position.set(state.x, state.y, 0);
@@ -349,7 +358,7 @@ export function createLaptopScene(mount, screen, onFailure) {
       cssValues[2] = cssValues[6] = cssValues[14] = 0; cssValues[10] = 1;
       screen.style.transform = `matrix3d(${cssValues.join(',')})`;
     }
-    if (!screenFocus) render();
+    render();
     mount.dataset.drawCalls = renderer.info.render.calls;
     mount.dataset.triangles = renderer.info.render.triangles;
     mount.dataset.pixelRatio = renderer.getPixelRatio();

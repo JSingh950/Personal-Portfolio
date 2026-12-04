@@ -1,12 +1,11 @@
 import * as THREE from './assets/vendor/three.module.min.js';
 
-export function createLaptopWater(scene, own) {
+export function createLaptopWater(own) {
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(35, 1, .1, 100);
   const uniforms = {
-    travel: { value: 0 },
-    drift: { value: 0 },
+    phase: { value: 0 },
     reveal: { value: 0 },
-    wake: { value: 0 },
-    source: { value: new THREE.Vector2() },
     deep: { value: new THREE.Color('#122022') },
     silver: { value: new THREE.Color('#677879') },
     copper: { value: new THREE.Color('#d6a28a') }
@@ -24,22 +23,18 @@ export function createLaptopWater(scene, own) {
       }
     `,
     fragmentShader: `
-      uniform float travel;
-      uniform float drift;
+      uniform float phase;
       uniform float reveal;
-      uniform float wake;
-      uniform vec2 source;
       uniform vec3 deep;
       uniform vec3 silver;
       uniform vec3 copper;
       varying vec2 surface;
 
       void main() {
-        vec2 q = surface - source;
+        vec2 q = surface;
         float reach = 1.0 - smoothstep(1.5, 11.0, length(q * vec2(.76, 1.0)));
         if (reach < .01) discard;
 
-        float phase = travel + drift;
         // Interfering travelling waves bend the reflected strip into flowing folds.
         vec2 p = q;
         p.x += .58 * sin(q.y * .9 - phase * 1.8) + .21 * sin(q.y * 2.1 + phase);
@@ -55,11 +50,11 @@ export function createLaptopWater(scene, own) {
                    * smoothstep(.48, 1.2, radius)
                    * (1.0 - smoothstep(1.6, 5.9, radius));
         float ribbon = smoothstep(.35, .95, fold);
-        float glint = smoothstep(.72, 1.0, fold + ring * wake * .30);
+        float glint = smoothstep(.72, 1.0, fold + ring * .21);
         float reflectedStrip = exp(-abs(p.x + p.y * .48 + .4) * .55);
         vec3 reflection = mix(silver, copper, reflectedStrip * .78);
         vec3 color = mix(deep, reflection, .29 + glint * .71);
-        float shade = .10 + ribbon * .24 + glint * .52 + ring * wake * .26;
+        float shade = .10 + ribbon * .24 + glint * .52 + ring * .18;
         gl_FragColor = vec4(color, reveal * reach * shade);
         #include <colorspace_fragment>
       }
@@ -67,21 +62,21 @@ export function createLaptopWater(scene, own) {
   }));
   const water = new THREE.Mesh(own(new THREE.PlaneGeometry(32, 32)), material);
   water.rotation.x = -Math.PI / 2;
+  water.position.y = -.68;
   scene.add(water);
   return {
-    update(state, mobile) {
-      water.visible = state.water > .002;
-      // Keep the surface below the lowest corner as the chassis banks.
-      water.position.y = -.68 + Math.min(state.y, 0)
-        - 3.25 * Math.abs(Math.sin(state.rz)) - 2.07 * Math.abs(Math.sin(state.rx));
-      uniforms.reveal.value = state.water * (mobile ? .76 : 1);
-      uniforms.travel.value = state.p * 9.2;
-      uniforms.wake.value = state.wake;
-      uniforms.source.value.set(state.x, 0);
-      return water.visible;
+    resize(aspect, mobile) {
+      camera.aspect = aspect;
+      camera.position.set(.45, 5.4, 11.2 * Math.max(1, 1.35 / aspect));
+      camera.lookAt(0, .35, 0);
+      camera.updateProjectionMatrix();
+      uniforms.reveal.value = mobile ? .31 : .42;
+    },
+    render(renderer) {
+      renderer.render(scene, camera);
     },
     advance(seconds) {
-      uniforms.drift.value += seconds * .42;
+      uniforms.phase.value += seconds * .42;
     }
   };
 }

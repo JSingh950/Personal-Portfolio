@@ -25,7 +25,7 @@
   let manualTab = null, lastScroll = window.scrollY, resizeFrame, drawFrame, configuring = false;
   let mobile = window.innerWidth <= 900, lastWidth = window.innerWidth, lastHeight = window.innerHeight;
   const initial = { p:0, x:0, y:0, rx:.24, ry:-.34, rz:-.38, lid:1.53, cx:6.3, cy:8.8, cz:12.6, tx:0, ty:.15,
-    highlight:-.1, grid:0, annotations:0, markers:0, screenPower:0, bootProgress:0, lightSweep:0, water:.19, wake:.10 };
+    highlight:-.1, grid:0, annotations:0, markers:0, screenPower:0, bootProgress:0, lightSweep:0 };
   const openLid = -.1;
   const reading = { x:0, y:0, rx:0, ry:0, rz:0, cx:.2, cy:4, cz:7.9, tx:0, ty:2.6,
     highlight:0, grid:.2 };
@@ -66,7 +66,6 @@
     body.classList.toggle('screen-focus', focused);
     screen.classList.toggle('is-ready', ready); screen.inert = !ready;
     screen.style.opacity = ready ? state.screenPower : 0;
-    canvas.style.opacity = focused ? 0 : 1;
     if (!staticMode && manualTab === null) {
       let index = 0; starts.forEach((value, i) => { if (p >= value) index = i; });
       if (index !== selected) selectTab(index);
@@ -83,7 +82,7 @@
     grid.style.opacity = state.grid;
     story.dataset.progress = p.toFixed(3);
     story.dataset.phase = staticMode ? 'static' : p < .1 ? 'arrival' : p < .2 ? 'orbit' : p < .31 ? 'opening' : p < .86 ? 'chapters' : 'finale';
-    if (scene) scene.update(state, ready, focused);
+    if (scene) scene.update(state, ready, focused, !staticMode);
   }
   function schedulePaint() { cancelAnimationFrame(drawFrame); drawFrame = requestAnimationFrame(paint); }
   function jumpTo(y) {
@@ -123,7 +122,7 @@
     Object.assign(state, initial);
     scene?.resize();
     if (staticMode) {
-      Object.assign(state, finale, { lid:openLid, screenPower:1, water:0, wake:0, p:starts[selected] + .035 });
+      Object.assign(state, finale, { lid:openLid, screenPower:1, p:starts[selected] + .035 });
       configuring = false; jumpTo(0); paint(); return;
     }
     window.gsap.registerPlugin(window.ScrollTrigger);
@@ -142,24 +141,21 @@
       timeline.addLabel('arrival', 0).addLabel('orbit', .1).addLabel('opening', .2).addLabel('about', .31)
         .addLabel('projects', .43).addLabel('experience', .55).addLabel('beyond', .67).addLabel('connect', .79).addLabel('finale', .86);
       timeline.to(state, { cx:mobile ? 2 : 5.7, cy:mobile ? 6.1 : 8.1, ry:-.25,
-        highlight:.07, water:.40, wake:.35, duration:.1 }, 0);
+        highlight:.07, duration:.1 }, 0);
       // Lower the camera toward the sidewall before the hinge begins to open.
       timeline.to(state, { y:mobile ? -.20 : .28, cx:mobile ? .6 : .45, cy:mobile ? 5 : 5.4,
         cz:mobile ? 10.2 : 11.2, ty:.35, rx:.13, ry:.04, rz:-.10,
-        highlight:.27, grid:.12, markers:.8, water:.78, wake:.93, duration:.067 }, .1);
+        highlight:.27, grid:.12, markers:.8, duration:.067 }, .1);
       timeline.to(state, { cx:mobile ? -2.4 : -5.2, cy:mobile ? 5.8 : 6.3,
         cz:mobile ? 11.5 : 12.2, ty:.6, rx:.08, ry:.26, rz:.12,
-        highlight:.32, markers:1, water:.9, wake:1, duration:.033 }, .167);
+        highlight:.32, markers:1, duration:.033 }, .167);
       timeline.to(state, { ...reading, cz:mobile ? 10 : reading.cz, duration:.11 }, .2);
-      timeline.to(state, { water:.055, wake:.12, duration:.104 }, .213);
       timeline.to(state, { markers:0, annotations:1, duration:.035 }, .285);
       timeline.to(state, { cx:-.4, cy:3.85, cz:7.65, ry:.035, highlight:-.25, grid:.5, duration:.035 }, .395);
       timeline.to(state, { cx:.42, cy:4.12, cz:7.85, ry:-.03, highlight:.22, grid:.32, duration:.035 }, .515);
       timeline.to(state, { cx:-.25, cy:3.8, cz:7.8, ry:.025, highlight:-.12, grid:.1, duration:.035 }, .635);
       timeline.to(state, { cx:0, cy:4, cz:8, ry:0, rz:0, highlight:.08, grid:.2, duration:.035 }, .755);
-      if (!mobile) timeline.to(state, { ...finale, duration:.14 }, .86)
-        .to(state, { water:.62, wake:.56, duration:.10 }, .88)
-        .to(state, { water:.50, wake:.38, duration:.02 }, .98);
+      if (!mobile) timeline.to(state, { ...finale, duration:.14 }, .86);
       else timeline.to(state, { grid:0, annotations:0, duration:.14 }, .86);
     }, story);
     window.ScrollTrigger.refresh();
@@ -214,7 +210,7 @@
   const readingView = new URLSearchParams(location.search).get('view') === 'static';
   if (readingView) fallback();
   else Promise.all([
-    import('./laptop-scene.js?v=water-drift'),
+    import('./laptop-scene.js?v=independent-water'),
     import('./laptop-motion.js?v=anime-5')
   ]).then(([{ createLaptopScene }, { createLaptopMotion }]) => {
     if (disposed) return;
