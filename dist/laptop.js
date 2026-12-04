@@ -15,13 +15,14 @@
   const annotation = document.querySelector('.chapter-annotation');
   const grid = document.querySelector('.scene-grid');
   const hardwareOverlay = document.querySelector('.hardware-overlay'), hingeValue = document.querySelector('#hinge-value');
-  let selected = 0, scene, timeline, context, staticMode = true, failed = false, disposed = false;
+  let selected = 0, scene, motion, timeline, context, staticMode = true, failed = false, disposed = false;
   let manualTab = null, lastScroll = window.scrollY, resizeFrame, drawFrame, configuring = false;
   let mobile = window.innerWidth <= 900, lastWidth = window.innerWidth, lastHeight = window.innerHeight;
   const initial = { p:0, x:0, y:0, rx:.24, ry:-.34, rz:-.38, lid:1.53, cx:6.3, cy:8.8, cz:12.6, tx:0, ty:.15,
-    highlight:-.1, grid:0, annotations:0, markers:0, screenPower:0 };
-  const reading = { x:0, y:0, rx:0, ry:0, rz:0, lid:-.1, cx:.2, cy:4, cz:7.9, tx:0, ty:2.6,
-    highlight:0, grid:.2, annotations:1, markers:0, screenPower:1 };
+    highlight:-.1, grid:0, annotations:0, markers:0, screenPower:0, bootProgress:0, lightSweep:0 };
+  const openLid = -.1;
+  const reading = { x:0, y:0, rx:0, ry:0, rz:0, cx:.2, cy:4, cz:7.9, tx:0, ty:2.6,
+    highlight:0, grid:.2 };
   const finale = { ...reading, cx:.5, cy:5.5, cz:12, ty:1.6, ry:-.1, rz:-.025, highlight:.18, grid:0, annotations:0 };
   const state = { ...initial };
   const clamp = v => Math.max(0, Math.min(1, v));
@@ -47,6 +48,13 @@
     if (disposed || configuring) return;
     const p = staticMode ? starts[selected] + .035 : state.p;
     if (staticMode) state.p = p;
+    else if (motion) {
+      const hardware = motion.seek(p);
+      state.lid = hardware.lid;
+      state.screenPower = hardware.power;
+      state.bootProgress = hardware.boot;
+      state.lightSweep = hardware.keyLight;
+    }
     const ready = staticMode || p >= .31;
     const focused = mobile && ready;
     if (!ready && screen.contains(document.activeElement)) aboutLink.focus({ preventScroll:true });
@@ -63,7 +71,6 @@
     caption.style.whiteSpace = 'pre-line';
     annotation.style.opacity = state.annotations;
     hardwareOverlay.style.opacity = staticMode || mobile ? 0 : state.markers;
-    hardwareOverlay.style.setProperty('--line-reveal', state.markers);
     hingeValue.textContent = `${Math.round((Math.PI / 2 - state.lid) * 180 / Math.PI).toString().padStart(3, '0')}°`;
     // Entrance state is derived from scroll, so reversing restores it exactly.
     const entrance = staticMode || manualTab !== null ? 1 : smooth((p - starts[selected]) / .018);
@@ -112,7 +119,7 @@
     Object.assign(state, initial);
     scene?.resize();
     if (staticMode) {
-      Object.assign(state, finale, { p:starts[selected] + .035 });
+      Object.assign(state, finale, { lid:openLid, screenPower:1, p:starts[selected] + .035 });
       configuring = false; jumpTo(0); paint(); return;
     }
     window.gsap.registerPlugin(window.ScrollTrigger);
@@ -133,8 +140,8 @@
       timeline.to(state, { cx:mobile ? 2 : 5.6, ry:-.25, highlight:.03, duration:.1 }, 0);
       timeline.to(state, { x:0, y:mobile ? -.5 : .5, cx:mobile ? -2.4 : -5.2, cy:7.1, cz:mobile ? 11.5 : 12.2, tx:0, ty:.6,
         rx:.08, ry:.26, rz:.12, highlight:.3, grid:.2, markers:1, duration:.1 }, .1);
-      timeline.to(state, { ...reading, cz:mobile ? 10 : reading.cz, screenPower:0, markers:1, annotations:0, duration:.11 }, .2);
-      timeline.to(state, { screenPower:1, markers:0, annotations:1, duration:.035 }, .285);
+      timeline.to(state, { ...reading, cz:mobile ? 10 : reading.cz, duration:.11 }, .2);
+      timeline.to(state, { markers:0, annotations:1, duration:.035 }, .285);
       timeline.to(state, { cx:-.4, cy:3.85, cz:7.65, ry:.035, highlight:-.25, grid:.5, duration:.035 }, .395);
       timeline.to(state, { cx:.42, cy:4.12, cz:7.85, ry:-.03, highlight:.22, grid:.32, duration:.035 }, .515);
       timeline.to(state, { cx:-.25, cy:3.8, cz:7.8, ry:.025, highlight:-.12, grid:.1, duration:.035 }, .635);
@@ -185,7 +192,7 @@
   listen(document, 'visibilitychange', () => { if (!document.hidden) schedulePaint(); });
   listen(window, 'pageshow', event => { if (event.persisted) { window.ScrollTrigger?.refresh(); schedulePaint(); } });
   function fallback() {
-    if (failed) return; failed = true; scene?.dispose(); scene = null;
+    if (failed) return; failed = true; motion?.dispose(); motion = null; scene?.dispose(); scene = null;
     configure(); screen.inert = false;
     canvas.dataset.renderer = 'fallback';
   }
@@ -193,9 +200,13 @@
   // A shareable reading view also exercises the exact fallback used when WebGL cannot start.
   const readingView = new URLSearchParams(location.search).get('view') === 'static';
   if (readingView) fallback();
-  else import('./laptop-scene.js?v=machined-laptop').then(({ createLaptopScene }) => {
+  else Promise.all([
+    import('./laptop-scene.js?v=anime-motion'),
+    import('./laptop-motion.js?v=anime-5')
+  ]).then(([{ createLaptopScene }, { createLaptopMotion }]) => {
     if (disposed) return;
     scene = createLaptopScene(canvas, screen, fallback);
+    motion = createLaptopMotion(hardwareOverlay, initial.lid, openLid);
     canvas.dataset.renderer = 'webgl';
     configure(false);
     // A fresh deep link takes precedence over the browser's native anchor jump.
@@ -206,7 +217,7 @@
   document.fonts.ready.then(() => { window.ScrollTrigger?.refresh(); schedulePaint(); });
   listen(window, 'pagehide', event => {
     if (event.persisted) return;
-    disposed = true; context?.revert(); scene?.dispose();
+    disposed = true; context?.revert(); motion?.dispose(); scene?.dispose();
     cancelAnimationFrame(resizeFrame); cancelAnimationFrame(drawFrame); listeners.forEach(remove => remove());
   });
 })();

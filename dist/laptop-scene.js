@@ -161,9 +161,9 @@ export function createLaptopScene(mount, screen, onFailure) {
   panel(6.31, 3.97, .017, .12, edge, lid, 0, 2.03, .043);
   panel(6.21, 3.87, .018, .11, dark, lid, 0, 2.03, .067);
   const screenMesh = new THREE.Mesh(own(new THREE.PlaneGeometry(5.96, 3.555)), glass);
-  screenMesh.position.set(0, 2.03, .085); lid.add(screenMesh);
+  screenMesh.position.set(0, 2.03, .092); lid.add(screenMesh);
   const webcam = new THREE.Mesh(own(new THREE.CircleGeometry(.025, 12)), own(new THREE.MeshBasicMaterial({ color: 0x375c64 })));
-  webcam.position.set(0, 3.92, .084); lid.add(webcam);
+  webcam.position.set(0, 3.92, .094); lid.add(webcam);
 
   // Local generated textures are small and contain only decorative hardware detail.
   function textTexture(text, color, size = 256) {
@@ -244,7 +244,10 @@ export function createLaptopScene(mount, screen, onFailure) {
   rig.add(vents);
 
   const boot = new THREE.Mesh(own(new THREE.PlaneGeometry(.58, .58)), own(new THREE.MeshBasicMaterial({ map:textTexture('JM', '#ffc5a6'), transparent:true, depthWrite:false, opacity:0 })));
-  boot.position.set(0, 2.03, .088); lid.add(boot);
+  boot.position.set(0, 2.03, .096); lid.add(boot);
+  const bootBar = new THREE.Mesh(own(new THREE.PlaneGeometry(.66, .012)),
+    own(new THREE.MeshBasicMaterial({ color:0xffc5a6, transparent:true, depthWrite:false })));
+  bootBar.position.set(0, 1.76, .096); lid.add(bootBar);
   const shellMarker = mount.parentElement.querySelector('.shell-marker');
   const hingeMarker = mount.parentElement.querySelector('.hinge-marker');
   const markerPoint = new THREE.Vector3();
@@ -270,10 +273,14 @@ export function createLaptopScene(mount, screen, onFailure) {
     const aspectDistance = Math.max(1, 1.35 / camera.aspect);
     camera.position.set(state.cx, state.cy, state.cz * aspectDistance);
     target.set(state.tx, state.ty, 0); camera.lookAt(target); camera.updateMatrixWorld();
-    lightDirection.value.copy(worldLight).applyAxisAngle(THREE.Object3D.DEFAULT_UP, state.highlight).transformDirection(camera.matrixWorldInverse);
+    lightDirection.value.copy(worldLight).applyAxisAngle(THREE.Object3D.DEFAULT_UP, state.highlight + state.lightSweep).transformDirection(camera.matrixWorldInverse);
     glass.color.setRGB(.008 + state.screenPower * .006, .008 + state.screenPower * .005, .007 + state.screenPower * .004);
     boot.visible = !showScreen && state.screenPower > 0;
     boot.material.opacity = state.screenPower;
+    bootBar.visible = boot.visible && state.bootProgress > 0;
+    bootBar.scale.x = state.bootProgress;
+    bootBar.position.x = .33 * (state.bootProgress - 1);
+    bootBar.material.opacity = state.screenPower * .88;
     scene.updateMatrixWorld(true);
     if (state.markers > 0 && !mobile) {
       function placeMarker(element, parent, x, y, z) {
