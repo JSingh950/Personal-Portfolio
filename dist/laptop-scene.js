@@ -1,5 +1,5 @@
 import * as THREE from './assets/vendor/three.module.min.js';
-import { createLaptopWater } from './laptop-water.js?v=water-orbit';
+import { createLaptopWater } from './laptop-water.js?v=water-drift';
 
 // An original, procedural model. All hardware shares one rig; only the lid hinges.
 export function createLaptopScene(mount, screen, onFailure) {
@@ -14,7 +14,7 @@ export function createLaptopScene(mount, screen, onFailure) {
   scene.add(rig);
   const owned = new Set();
   const own = value => (owned.add(value), value);
-  const updateWater = createLaptopWater(scene, own);
+  const water = createLaptopWater(scene, own);
   // Matte flats and a narrow reflected band give the silhouette an inked-metal finish.
   // Local bevel normals keep the bright reflection off the broad faces.
   const lightDirection = { value: new THREE.Vector3() };
@@ -268,6 +268,35 @@ export function createLaptopScene(mount, screen, onFailure) {
   const markerPoint = new THREE.Vector3();
 
   let width = 1, height = 1, mobile = false, disposed = false;
+  let waterFrame = 0, lastWaterTick = 0, lastRender = -Infinity;
+
+  function render() {
+    renderer.render(scene, camera);
+    lastRender = performance.now();
+  }
+
+  function stopWater() {
+    cancelAnimationFrame(waterFrame);
+    waterFrame = 0;
+    lastWaterTick = 0;
+  }
+
+  function driftWater(now) {
+    if (disposed || document.hidden) {
+      stopWater();
+      return;
+    }
+    if (lastWaterTick) water.advance(Math.min(now - lastWaterTick, 64) / 1000);
+    lastWaterTick = now;
+    // Reuse the last model and camera pose, and let a recent scroll draw count.
+    if (now - lastRender >= 30) render();
+    waterFrame = requestAnimationFrame(driftWater);
+  }
+
+  function suspendHiddenWater() {
+    if (document.hidden) stopWater();
+  }
+
   const target = new THREE.Vector3();
   const projection = new THREE.Matrix4();
   // Pixel-local HTML coordinates -> screen-local coordinates -> clip coordinates.
@@ -282,7 +311,10 @@ export function createLaptopScene(mount, screen, onFailure) {
   }
   function update(state, showScreen, screenFocus) {
     if (disposed || document.hidden) return;
-    updateWater(state, mobile);
+    const waterVisible = water.update(state, mobile);
+    if (!screenFocus && waterVisible) {
+      if (!waterFrame) waterFrame = requestAnimationFrame(driftWater);
+    } else stopWater();
     rig.position.set(state.x, state.y, 0);
     rig.rotation.set(state.rx, state.ry, state.rz);
     lid.rotation.x = state.lid;
@@ -317,7 +349,7 @@ export function createLaptopScene(mount, screen, onFailure) {
       cssValues[2] = cssValues[6] = cssValues[14] = 0; cssValues[10] = 1;
       screen.style.transform = `matrix3d(${cssValues.join(',')})`;
     }
-    if (!screenFocus) renderer.render(scene, camera);
+    if (!screenFocus) render();
     mount.dataset.drawCalls = renderer.info.render.calls;
     mount.dataset.triangles = renderer.info.render.triangles;
     mount.dataset.pixelRatio = renderer.getPixelRatio();
@@ -325,11 +357,14 @@ export function createLaptopScene(mount, screen, onFailure) {
   }
   function contextLost(event) { event.preventDefault(); onFailure(); }
   renderer.domElement.addEventListener('webglcontextlost', contextLost);
+  document.addEventListener('visibilitychange', suspendHiddenWater);
   resize();
   return {
     update, resize,
     dispose() {
       if (disposed) return; disposed = true;
+      stopWater();
+      document.removeEventListener('visibilitychange', suspendHiddenWater);
       renderer.domElement.removeEventListener('webglcontextlost', contextLost);
       speakers.dispose(); collars.dispose(); vents.dispose(); owned.forEach(value => value.dispose());
       renderer.dispose(); renderer.domElement.remove();

@@ -3,6 +3,7 @@ import * as THREE from './assets/vendor/three.module.min.js';
 export function createLaptopWater(scene, own) {
   const uniforms = {
     travel: { value: 0 },
+    drift: { value: 0 },
     reveal: { value: 0 },
     wake: { value: 0 },
     source: { value: new THREE.Vector2() },
@@ -24,6 +25,7 @@ export function createLaptopWater(scene, own) {
     `,
     fragmentShader: `
       uniform float travel;
+      uniform float drift;
       uniform float reveal;
       uniform float wake;
       uniform vec2 source;
@@ -37,17 +39,18 @@ export function createLaptopWater(scene, own) {
         float reach = 1.0 - smoothstep(1.5, 11.0, length(q * vec2(.76, 1.0)));
         if (reach < .01) discard;
 
+        float phase = travel + drift;
         // Interfering travelling waves bend the reflected strip into flowing folds.
         vec2 p = q;
-        p.x += .58 * sin(q.y * .9 - travel * 1.8) + .21 * sin(q.y * 2.1 + travel);
-        p.y += .36 * sin(q.x * .77 + travel * 1.35);
-        float trough = sin(3.3 * p.y - .72 * p.x - travel * 2.6
-                         + 1.08 * sin(p.x * 1.4 + travel * .8));
-        float crosswave = sin(2.7 * p.y + .95 * p.x + travel * 1.55);
+        p.x += .58 * sin(q.y * .9 - phase * 1.8) + .21 * sin(q.y * 2.1 + phase);
+        p.y += .36 * sin(q.x * .77 + phase * 1.35);
+        float trough = sin(3.3 * p.y - .72 * p.x - phase * 2.6
+                         + 1.08 * sin(p.x * 1.4 + phase * .8));
+        float crosswave = sin(2.7 * p.y + .95 * p.x + phase * 1.55);
         float fold = .72 * trough + .28 * crosswave;
 
         float radius = length(q * vec2(.9, 1.22));
-        float crest = sin(11.7 * radius - travel * 5.8 + .36 * sin(p.x * 2.2));
+        float crest = sin(11.7 * radius - phase * 5.8 + .36 * sin(p.x * 2.2));
         float ring = smoothstep(.68, .99, crest)
                    * smoothstep(.48, 1.2, radius)
                    * (1.0 - smoothstep(1.6, 5.9, radius));
@@ -65,14 +68,20 @@ export function createLaptopWater(scene, own) {
   const water = new THREE.Mesh(own(new THREE.PlaneGeometry(32, 32)), material);
   water.rotation.x = -Math.PI / 2;
   scene.add(water);
-  return (state, mobile) => {
-    water.visible = state.water > .002;
-    // Keep the surface below the lowest corner as the chassis banks.
-    water.position.y = -.68 + Math.min(state.y, 0)
-      - 3.25 * Math.abs(Math.sin(state.rz)) - 2.07 * Math.abs(Math.sin(state.rx));
-    uniforms.reveal.value = state.water * (mobile ? .76 : 1);
-    uniforms.travel.value = state.p * 9.2;
-    uniforms.wake.value = state.wake;
-    uniforms.source.value.set(state.x, 0);
+  return {
+    update(state, mobile) {
+      water.visible = state.water > .002;
+      // Keep the surface below the lowest corner as the chassis banks.
+      water.position.y = -.68 + Math.min(state.y, 0)
+        - 3.25 * Math.abs(Math.sin(state.rz)) - 2.07 * Math.abs(Math.sin(state.rx));
+      uniforms.reveal.value = state.water * (mobile ? .76 : 1);
+      uniforms.travel.value = state.p * 9.2;
+      uniforms.wake.value = state.wake;
+      uniforms.source.value.set(state.x, 0);
+      return water.visible;
+    },
+    advance(seconds) {
+      uniforms.drift.value += seconds * .42;
+    }
   };
 }
