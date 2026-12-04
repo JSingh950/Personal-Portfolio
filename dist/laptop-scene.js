@@ -13,44 +13,60 @@ export function createLaptopScene(mount, screen, onFailure) {
   scene.add(rig);
   const owned = new Set();
   const own = value => (owned.add(value), value);
-  // A three-band illustration shader: matte planes, ink contours, hard peach light.
-  // Retaining Three's normal/instancing chunks keeps the hardware in a single rig.
+  // Matte flats and a narrow reflected band give the silhouette an inked-metal finish.
+  // Local bevel normals keep the bright reflection off the broad faces.
   const lightDirection = { value: new THREE.Vector3() };
-  const worldLight = new THREE.Vector3(-.62, .72, .31).normalize();
+  const worldLight = new THREE.Vector3(-.78, .52, -.34).normalize();
+  const fillDirection = { value: new THREE.Vector3() };
+  const worldFill = new THREE.Vector3(.73, .63, .23).normalize();
   function technicalMaterial(color, highlight = 1) {
     const material = own(new THREE.MeshToonMaterial({ color }));
     material.onBeforeCompile = shader => {
       shader.uniforms.technicalLight = lightDirection;
+      shader.uniforms.technicalFill = fillDirection;
       shader.uniforms.technicalPeach = { value: new THREE.Color(0xffc5a6) };
       shader.uniforms.technicalHighlight = { value: highlight };
-      shader.fragmentShader = `uniform vec3 technicalLight;\nuniform vec3 technicalPeach;\nuniform float technicalHighlight;\n${shader.fragmentShader}`;
+      shader.vertexShader = `varying float bevelWeight;\n${shader.vertexShader}`;
+      shader.vertexShader = shader.vertexShader.replace('#include <beginnormal_vertex>', `
+        #include <beginnormal_vertex>
+        vec3 objectAxes = abs(normalize(objectNormal));
+        bevelWeight = 1.0 - max(objectAxes.x, max(objectAxes.y, objectAxes.z));
+      `);
+      shader.fragmentShader = `uniform vec3 technicalLight;\nuniform vec3 technicalFill;\nuniform vec3 technicalPeach;\nuniform float technicalHighlight;\nvarying float bevelWeight;\n${shader.fragmentShader}`;
       shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
         float facingLight = dot(normal, technicalLight);
-        float band = facingLight > 0.35 ? 1.0 : (facingLight > -0.3 ? 0.76 : 0.48);
-        // Only bevel normals facing the key direction enter the peach band.
-        float highlight = smoothstep(0.90, 0.915, facingLight) * technicalHighlight;
-        outgoingLight = mix(diffuseColor.rgb * band, technicalPeach, highlight);
+        float band = facingLight > 0.33 ? 1.0 : (facingLight > -0.19 ? 0.68 : 0.36);
+        vec3 viewRay = normalize(vViewPosition);
+        vec3 reflectionAxis = normalize(technicalLight + viewRay);
+        vec3 fillAxis = normalize(technicalFill + viewRay);
+        float alignment = max(dot(normal, reflectionAxis), dot(normal, fillAxis) - 0.045);
+        float bevel = step(0.105, bevelWeight);
+        float reflection = bevel * (
+          step(0.735, alignment) * 0.18 + step(0.815, alignment) * 0.82
+        );
+        outgoingLight = mix(diffuseColor.rgb * band, technicalPeach, reflection * technicalHighlight);
         #include <opaque_fragment>
       `);
     };
-    material.customProgramCacheKey = () => 'technical-cel-v1';
+    material.customProgramCacheKey = () => 'inked-metal-v2';
     return material;
   }
-  const metal = technicalMaterial(0x494543);
-  const edge = technicalMaterial(0x56504d);
-  const dark = technicalMaterial(0x242322, .08);
-  const keyMaterial = technicalMaterial(0x44403d, .16);
-  const lidInset = technicalMaterial(0x3d3937, .22);
-  const trackMaterial = technicalMaterial(0x4f4a46, .3);
+  const metal = technicalMaterial(0x403d3b, .94);
+  const edge = technicalMaterial(0x484442, .88);
+  const dark = technicalMaterial(0x1e1d1c, .10);
+  const keyMaterial = technicalMaterial(0x393634, .24);
+  const hingeMaterial = technicalMaterial(0x45413f, .58);
+  const lidInset = technicalMaterial(0x363331, .68);
+  const trackMaterial = technicalMaterial(0x3b3836, .4);
   const glass = own(new THREE.MeshBasicMaterial({ color: 0x181817 }));
 
-  function panel(w, h, depth, radius, material, parent, x = 0, y = 0, z = 0) {
+  function panel(w, h, depth, radius, material, parent, x = 0, y = 0, z = 0, bevelSize = .028) {
     const s = new THREE.Shape(), a = -w / 2, b = -h / 2, r = radius;
     s.moveTo(a + r, b); s.lineTo(a + w - r, b); s.quadraticCurveTo(a + w, b, a + w, b + r);
     s.lineTo(a + w, b + h - r); s.quadraticCurveTo(a + w, b + h, a + w - r, b + h);
     s.lineTo(a + r, b + h); s.quadraticCurveTo(a, b + h, a, b + h - r);
     s.lineTo(a, b + r); s.quadraticCurveTo(a, b, a + r, b);
-    const geometry = own(new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelSegments: 2, steps: 1, bevelSize: .022, bevelThickness: .014, curveSegments: 5 }));
+    const geometry = own(new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelSegments: 2, steps: 1, bevelSize, bevelThickness: .017, curveSegments: 5 }));
     geometry.translate(0, 0, -depth / 2);
     const mesh = new THREE.Mesh(geometry, material);
     mesh.position.set(x, y, z); parent.add(mesh); return mesh;
@@ -90,7 +106,7 @@ export function createLaptopScene(mount, screen, onFailure) {
   }
 
   const legends = hardwareGraphic(rig, 5.48, 1.94, 1024, 512, ctx => {
-    ctx.fillStyle = '#c8b7ab';
+    ctx.fillStyle = '#ded2c9';
     ctx.font = '19px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -156,12 +172,12 @@ export function createLaptopScene(mount, screen, onFailure) {
     sockets.position.set(side * 3.224, 0, -.43);
   }
   const lid = new THREE.Group(); lid.position.set(0, .19, -1.94); rig.add(lid);
-  panel(6.4, 4.06, .12, .15, metal, lid, 0, 2.03, -.03);
+  panel(6.4, 4.06, .12, .15, metal, lid, 0, 2.03, -.03, .047);
   panel(5.94, 3.63, .012, .13, lidInset, lid, 0, 2.03, -.103);
   panel(6.31, 3.97, .017, .12, edge, lid, 0, 2.03, .043);
   panel(6.21, 3.87, .018, .11, dark, lid, 0, 2.03, .067);
   const screenMesh = new THREE.Mesh(own(new THREE.PlaneGeometry(5.96, 3.555)), glass);
-  screenMesh.position.set(0, 2.03, .092); lid.add(screenMesh);
+  screenMesh.position.set(0, 2.03, .095); lid.add(screenMesh);
   const webcam = new THREE.Mesh(own(new THREE.CircleGeometry(.025, 12)), own(new THREE.MeshBasicMaterial({ color: 0x375c64 })));
   webcam.position.set(0, 3.92, .094); lid.add(webcam);
 
@@ -176,16 +192,19 @@ export function createLaptopScene(mount, screen, onFailure) {
     // A machined border, inset screws and a matching metal badge.
     ctx.beginPath();
     ctx.roundRect(35, 28, 954, 584, 18);
-    ctx.strokeStyle = '#75645a';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#201e1d';
+    ctx.lineWidth = 3;
     ctx.stroke();
     for (const x of [61, 963]) for (const y of [54, 586]) {
+      ctx.strokeStyle = '#201e1d';
       ctx.beginPath();
       ctx.arc(x, y, 5.5, 0, Math.PI * 2);
-      ctx.fillStyle = '#25211f';
+      ctx.fillStyle = '#1b1918';
       ctx.fill();
       ctx.stroke();
       ctx.beginPath();
+      ctx.strokeStyle = '#a18c7b';
+      ctx.lineWidth = 1.7;
       ctx.moveTo(x - 3, y + 2);
       ctx.lineTo(x + 3, y - 2);
       ctx.stroke();
@@ -206,16 +225,10 @@ export function createLaptopScene(mount, screen, onFailure) {
     ctx.fillRect(555, 301, 5, 5);
   });
   lidArtwork.rotation.set(0, Math.PI, Math.PI);
-  lidArtwork.position.set(0, 2.03, -.125);
+  lidArtwork.position.set(0, 2.03, -.127);
   const led = new THREE.Mesh(own(new THREE.PlaneGeometry(.35, .012)), own(new THREE.MeshBasicMaterial({ color: 0xe7a589 })));
   led.position.set(0, -.012, 2.096); rig.add(led);
-  // A narrow warm bevel on the light-facing side stays legible in the closed pose.
-  const peach = own(new THREE.MeshBasicMaterial({ color: 0xffc5a6 }));
-  const bevelLight = new THREE.Mesh(own(new THREE.BoxGeometry(.018, 3.61, .014)), peach);
-  bevelLight.position.set(-3.198, 2.03, -.09); lid.add(bevelLight);
-  const cornerLight = new THREE.Mesh(own(new THREE.BoxGeometry(.64, .022, .018)), peach);
-  cornerLight.position.set(-2.68, 3.993, -.098); lid.add(cornerLight);
-  const outlineMaterial = own(new THREE.LineBasicMaterial({ color:0x171716, transparent:true, opacity:.95 }));
+  const outlineMaterial = own(new THREE.LineBasicMaterial({ color:0x121110 }));
   const outlines = [];
   rig.traverse(object => { if (object.geometry?.type === 'ExtrudeGeometry') outlines.push(object); });
   outlines.forEach(object => {
@@ -229,7 +242,7 @@ export function createLaptopScene(mount, screen, onFailure) {
 
   // Small structural details give the intact machine a technical-drawing rhythm.
   const collarGeometry = own(new THREE.CylinderGeometry(.119, .119, .035, 16));
-  const collars = new THREE.InstancedMesh(collarGeometry, keyMaterial, 28);
+  const collars = new THREE.InstancedMesh(collarGeometry, hingeMaterial, 28);
   for (let i = 0; i < 28; i++) {
     dummy.position.set((i - 13.5) * .197, .16, -1.92);
     dummy.rotation.set(0, 0, Math.PI / 2); dummy.updateMatrix(); collars.setMatrixAt(i, dummy.matrix);
@@ -244,10 +257,10 @@ export function createLaptopScene(mount, screen, onFailure) {
   rig.add(vents);
 
   const boot = new THREE.Mesh(own(new THREE.PlaneGeometry(.58, .58)), own(new THREE.MeshBasicMaterial({ map:textTexture('JM', '#ffc5a6'), transparent:true, depthWrite:false, opacity:0 })));
-  boot.position.set(0, 2.03, .096); lid.add(boot);
+  boot.position.set(0, 2.03, .099); lid.add(boot);
   const bootBar = new THREE.Mesh(own(new THREE.PlaneGeometry(.66, .012)),
     own(new THREE.MeshBasicMaterial({ color:0xffc5a6, transparent:true, depthWrite:false })));
-  bootBar.position.set(0, 1.76, .096); lid.add(bootBar);
+  bootBar.position.set(0, 1.76, .099); lid.add(bootBar);
   const shellMarker = mount.parentElement.querySelector('.shell-marker');
   const hingeMarker = mount.parentElement.querySelector('.hinge-marker');
   const markerPoint = new THREE.Vector3();
@@ -274,6 +287,7 @@ export function createLaptopScene(mount, screen, onFailure) {
     camera.position.set(state.cx, state.cy, state.cz * aspectDistance);
     target.set(state.tx, state.ty, 0); camera.lookAt(target); camera.updateMatrixWorld();
     lightDirection.value.copy(worldLight).applyAxisAngle(THREE.Object3D.DEFAULT_UP, state.highlight + state.lightSweep).transformDirection(camera.matrixWorldInverse);
+    fillDirection.value.copy(worldFill).transformDirection(camera.matrixWorldInverse);
     glass.color.setRGB(.008 + state.screenPower * .006, .008 + state.screenPower * .005, .007 + state.screenPower * .004);
     boot.visible = !showScreen && state.screenPower > 0;
     boot.material.opacity = state.screenPower;
