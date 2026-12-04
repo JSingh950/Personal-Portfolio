@@ -5,6 +5,12 @@
   const canvas = document.querySelector('.scene-canvas');
   const tabs = [...document.querySelectorAll('[data-laptop-tab]')];
   const panels = tabs.map(tab => document.getElementById(tab.getAttribute('aria-controls')));
+  panels.forEach(panel => {
+    panel.querySelectorAll(':scope > :not(.os-projects), .os-projects > button').forEach((item, index) => {
+      item.classList.add('chapter-beat');
+      item.style.setProperty('--beat-delay', Math.min(index, 5) * .085);
+    });
+  });
   const ids = ['about', 'work', 'experience', 'beyond', 'contact'];
   const starts = [.31, .43, .55, .67, .79];
   const names = ['ABOUT', 'PROJECTS', 'EXPERIENCE', 'BEYOND CODE', 'CONNECT'];
@@ -19,14 +25,13 @@
   let manualTab = null, lastScroll = window.scrollY, resizeFrame, drawFrame, configuring = false;
   let mobile = window.innerWidth <= 900, lastWidth = window.innerWidth, lastHeight = window.innerHeight;
   const initial = { p:0, x:0, y:0, rx:.24, ry:-.34, rz:-.38, lid:1.53, cx:6.3, cy:8.8, cz:12.6, tx:0, ty:.15,
-    highlight:-.1, grid:0, annotations:0, markers:0, screenPower:0, bootProgress:0, lightSweep:0 };
+    highlight:-.1, grid:0, annotations:0, markers:0, screenPower:0, bootProgress:0, lightSweep:0, water:.19, wake:.10 };
   const openLid = -.1;
   const reading = { x:0, y:0, rx:0, ry:0, rz:0, cx:.2, cy:4, cz:7.9, tx:0, ty:2.6,
     highlight:0, grid:.2 };
   const finale = { ...reading, cx:.5, cy:5.5, cz:12, ty:1.6, ry:-.1, rz:-.025, highlight:.18, grid:0, annotations:0 };
   const state = { ...initial };
   const clamp = v => Math.max(0, Math.min(1, v));
-  const smooth = v => { v = clamp(v); return v * v * (3 - 2 * v); };
   const listeners = [];
   function listen(target, name, handler, options) {
     target.addEventListener(name, handler, options);
@@ -73,9 +78,8 @@
     hardwareOverlay.style.opacity = staticMode || mobile ? 0 : state.markers;
     hingeValue.textContent = `${Math.round((Math.PI / 2 - state.lid) * 180 / Math.PI).toString().padStart(3, '0')}°`;
     // Entrance state is derived from scroll, so reversing restores it exactly.
-    const entrance = staticMode || manualTab !== null ? 1 : smooth((p - starts[selected]) / .018);
-    panels[selected].style.opacity = entrance;
-    panels[selected].style.transform = `translateY(${8 * (1 - entrance)}px)`;
+    const entrance = staticMode || manualTab !== null ? 1 : clamp((p - starts[selected]) / .027);
+    panels[selected].style.setProperty('--chapter-reveal', entrance);
     grid.style.opacity = state.grid;
     story.dataset.progress = p.toFixed(3);
     story.dataset.phase = staticMode ? 'static' : p < .1 ? 'arrival' : p < .2 ? 'orbit' : p < .31 ? 'opening' : p < .86 ? 'chapters' : 'finale';
@@ -119,7 +123,7 @@
     Object.assign(state, initial);
     scene?.resize();
     if (staticMode) {
-      Object.assign(state, finale, { lid:openLid, screenPower:1, p:starts[selected] + .035 });
+      Object.assign(state, finale, { lid:openLid, screenPower:1, water:0, wake:0, p:starts[selected] + .035 });
       configuring = false; jumpTo(0); paint(); return;
     }
     window.gsap.registerPlugin(window.ScrollTrigger);
@@ -137,16 +141,25 @@
       timeline.to(state, { p:1, duration:1, ease:'none' }, 0);
       timeline.addLabel('arrival', 0).addLabel('orbit', .1).addLabel('opening', .2).addLabel('about', .31)
         .addLabel('projects', .43).addLabel('experience', .55).addLabel('beyond', .67).addLabel('connect', .79).addLabel('finale', .86);
-      timeline.to(state, { cx:mobile ? 2 : 5.6, ry:-.25, highlight:.03, duration:.1 }, 0);
-      timeline.to(state, { x:0, y:mobile ? -.5 : .5, cx:mobile ? -2.4 : -5.2, cy:7.1, cz:mobile ? 11.5 : 12.2, tx:0, ty:.6,
-        rx:.08, ry:.26, rz:.12, highlight:.3, grid:.2, markers:1, duration:.1 }, .1);
+      timeline.to(state, { cx:mobile ? 2 : 5.7, cy:mobile ? 6.1 : 8.1, ry:-.25,
+        highlight:.07, water:.40, wake:.35, duration:.1 }, 0);
+      // Lower the camera toward the sidewall before the hinge begins to open.
+      timeline.to(state, { y:mobile ? -.20 : .28, cx:mobile ? .6 : .45, cy:mobile ? 5 : 5.4,
+        cz:mobile ? 10.2 : 11.2, ty:.35, rx:.13, ry:.04, rz:-.10,
+        highlight:.27, grid:.12, markers:.8, water:.78, wake:.93, duration:.067 }, .1);
+      timeline.to(state, { cx:mobile ? -2.4 : -5.2, cy:mobile ? 5.8 : 6.3,
+        cz:mobile ? 11.5 : 12.2, ty:.6, rx:.08, ry:.26, rz:.12,
+        highlight:.32, markers:1, water:.9, wake:1, duration:.033 }, .167);
       timeline.to(state, { ...reading, cz:mobile ? 10 : reading.cz, duration:.11 }, .2);
+      timeline.to(state, { water:.055, wake:.12, duration:.104 }, .213);
       timeline.to(state, { markers:0, annotations:1, duration:.035 }, .285);
       timeline.to(state, { cx:-.4, cy:3.85, cz:7.65, ry:.035, highlight:-.25, grid:.5, duration:.035 }, .395);
       timeline.to(state, { cx:.42, cy:4.12, cz:7.85, ry:-.03, highlight:.22, grid:.32, duration:.035 }, .515);
       timeline.to(state, { cx:-.25, cy:3.8, cz:7.8, ry:.025, highlight:-.12, grid:.1, duration:.035 }, .635);
       timeline.to(state, { cx:0, cy:4, cz:8, ry:0, rz:0, highlight:.08, grid:.2, duration:.035 }, .755);
-      if (!mobile) timeline.to(state, { ...finale, duration:.14 }, .86);
+      if (!mobile) timeline.to(state, { ...finale, duration:.14 }, .86)
+        .to(state, { water:.62, wake:.56, duration:.10 }, .88)
+        .to(state, { water:.50, wake:.38, duration:.02 }, .98);
       else timeline.to(state, { grid:0, annotations:0, duration:.14 }, .86);
     }, story);
     window.ScrollTrigger.refresh();
@@ -201,7 +214,7 @@
   const readingView = new URLSearchParams(location.search).get('view') === 'static';
   if (readingView) fallback();
   else Promise.all([
-    import('./laptop-scene.js?v=inked-metal'),
+    import('./laptop-scene.js?v=water-orbit'),
     import('./laptop-motion.js?v=anime-5')
   ]).then(([{ createLaptopScene }, { createLaptopMotion }]) => {
     if (disposed) return;

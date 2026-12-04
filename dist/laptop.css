@@ -248,3 +248,10 @@ body:not(.enhanced) .story-footer{position:relative;left:auto;right:auto;margin-
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Each chapter resolves in reading order as it enters the laptop display. */
+.chapter-beat {
+  --beat: clamp(0, calc((var(--chapter-reveal, 1) - var(--beat-delay, 0)) * 1.8), 1);
+  opacity: calc(.58 + .42 * var(--beat));
+  translate: 0 calc((1 - var(--beat)) * 8px);
+}

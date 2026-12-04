@@ -1,4 +1,5 @@
 import * as THREE from './assets/vendor/three.module.min.js';
+import { createLaptopWater } from './laptop-water.js?v=water-orbit';
 
 // An original, procedural model. All hardware shares one rig; only the lid hinges.
 export function createLaptopScene(mount, screen, onFailure) {
@@ -13,6 +14,7 @@ export function createLaptopScene(mount, screen, onFailure) {
   scene.add(rig);
   const owned = new Set();
   const own = value => (owned.add(value), value);
+  const updateWater = createLaptopWater(scene, own);
   // Matte flats and a narrow reflected band give the silhouette an inked-metal finish.
   // Local bevel normals keep the bright reflection off the broad faces.
   const lightDirection = { value: new THREE.Vector3() };
@@ -280,6 +282,7 @@ export function createLaptopScene(mount, screen, onFailure) {
   }
   function update(state, showScreen, screenFocus) {
     if (disposed || document.hidden) return;
+    updateWater(state, mobile);
     rig.position.set(state.x, state.y, 0);
     rig.rotation.set(state.rx, state.ry, state.rz);
     lid.rotation.x = state.lid;
