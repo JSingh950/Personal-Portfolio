@@ -265,10 +265,6 @@ export function createLaptopScene(mount, screen, onFailure) {
   const bootBar = new THREE.Mesh(own(new THREE.PlaneGeometry(.66, .012)),
     own(new THREE.MeshBasicMaterial({ color:0xffc5a6, transparent:true, depthWrite:false })));
   bootBar.position.set(0, 1.76, .099); lid.add(bootBar);
-  const shellMarker = mount.parentElement.querySelector('.shell-marker');
-  const hingeMarker = mount.parentElement.querySelector('.hinge-marker');
-  const markerPoint = new THREE.Vector3();
-
   let width = 1, height = 1, mobile = false, disposed = false;
   let waterFrame = 0, lastWaterTick = 0, lastRender = -Infinity;
   let playWater = false, showModel = true;
@@ -340,16 +336,6 @@ export function createLaptopScene(mount, screen, onFailure) {
     bootBar.position.x = .33 * (state.bootProgress - 1);
     bootBar.material.opacity = state.screenPower * .88;
     scene.updateMatrixWorld(true);
-    if (state.markers > 0 && !mobile) {
-      function placeMarker(element, parent, x, y, z) {
-        markerPoint.set(x, y, z).applyMatrix4(parent.matrixWorld).project(camera);
-        const px = Math.max(28, Math.min(width - 190, (markerPoint.x + 1) * width / 2));
-        const py = Math.max(125, Math.min(height - 175, (1 - markerPoint.y) * height / 2));
-        element.style.transform = `translate3d(${px}px,${py}px,0)`;
-      }
-      placeMarker(shellMarker, lid, -2.8, 3.6, -.1);
-      placeMarker(hingeMarker, rig, 2.8, .2, -1.9);
-    }
     if (!screenFocus) {
       projection.copy(pixelToViewport).multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse).multiply(lid.matrixWorld).multiply(pixelToScreen);
       const e = projection.elements, divisor = e[15];

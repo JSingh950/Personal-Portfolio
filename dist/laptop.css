@@ -17,23 +17,13 @@ dialog{margin:auto;padding:30px 35px 36px;max-width:760px;width:calc(100% - 32px
 .motion-paused .os-panel{animation:none!important}
 .fallback-view .motion-toggle{display:none}.fallback-view .story-progress{max-width:600px}.fallback-view .screen-ui{height:min(668px,calc(100svh - 200px))}
 .enhanced.fallback-view.screen-focus .screen-layer{inset:auto}
-.hardware-overlay{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0}
-.hardware-marker{position:absolute;left:0;top:0;display:flex;align-items:flex-start;gap:12px;will-change:transform}
-.marker-line{position:relative;display:block;width:52px;height:26px;flex:none;rotate:-18deg}
-.marker-line svg{display:block;width:100%;height:100%;fill:none;stroke:#bd967d;stroke-width:1}
-.marker-line:after{content:"";position:absolute;left:-3px;bottom:-3px;width:5px;height:5px;border-radius:50%;background:#ffc5a6}
-.marker-label{font:9px/1.6 monospace;letter-spacing:.07em;color:#d0b29c;white-space:nowrap;text-shadow:0 1px #242322}
-.marker-label small{display:block;font-size:7px;color:#a69d96;margin-top:4px}.hinge-marker .marker-line{rotate:20deg}
-.technical-axis{position:absolute;left:var(--pad);bottom:130px;width:50px;height:50px;color:#a8907c;font:8px monospace}
-.technical-axis i{display:block;position:absolute;inset:8px 15px 8px 10px;border-left:1px solid #a8907c70;border-bottom:1px solid #a8907c70}.technical-axis span:last-child{position:absolute;right:0;bottom:5px}
 .progress-ruler{overflow:visible}.progress-ruler button{position:absolute;left:var(--stop);top:50%;width:28px;height:36px;transform:translate(-50%,-50%);padding:0;background:transparent}
 .progress-ruler button:after{content:"";position:absolute;left:12px;top:15px;width:5px;height:5px;border:1px solid #b9a492;background:#242322;border-radius:50%}
 .progress-ruler button:hover:after,.progress-ruler button[aria-current=step]:after{background:#ffc5a6;border-color:#ffc5a6}.progress-ruler button:focus-visible{outline-offset:0}
-.static-view .hardware-overlay,.fallback-view .hardware-overlay{display:none}
 .os-tabs button:focus-visible{outline:2px solid #ffc5a6;outline-offset:-4px}.window-dots i{background:#8e7969!important}.window-dots i:first-child{background:#dfad8d!important}.os-status i{background:#c8b09b}
 @media(min-width:901px){#experience h2,#beyond h2{font-size:44px}#experience .os-timeline{margin-top:16px}#experience .os-timeline summary{padding:10px 0}#experience .os-timeline strong{font-size:19px}#experience .os-timeline small{font-size:11px}#beyond .beyond-intro{font-size:17px}#beyond .os-people{margin-top:18px}#beyond .people-index{margin-bottom:10px}#beyond .os-people strong{font-size:36px}#beyond .os-people p{font-size:13px}}
 body:not(.enhanced) .story-footer{position:relative;left:auto;right:auto;margin-top:35px}body:not(.enhanced) .progress-ruler{display:none}
-@media(max-width:900px){.hardware-overlay{display:none}.os-panel p{font-size:15px}.os-about .secondary-copy{font-size:13px}.os-people p,.os-timeline details>p{font-size:14px}.progress-ruler button{height:28px}.progress-ruler button:after{top:11px}}
+@media(max-width:900px){.os-panel p{font-size:15px}.os-about .secondary-copy{font-size:13px}.os-people p,.os-timeline details>p{font-size:14px}.progress-ruler button{height:28px}.progress-ruler button:after{top:11px}}
 @media(min-width:901px) and (max-height:680px){.enhanced .story-heading{top:21%}.story-heading h1{font-size:64px}.story-intro{font-size:13px}.site-header{height:76px}.story-footer{height:65px}}
 @media(max-height:540px){.enhanced.screen-focus .screen-ui{height:calc(100svh - 155px);min-height:220px}.enhanced.screen-focus .screen-layer{top:78px;bottom:77px}.site-header{height:65px}.story-footer{height:66px}.static-view .laptop-stage{min-height:100svh}}
 .os-panel#work{padding-top:28px;padding-bottom:20px}#work .panel-heading h2{font-size:48px}#work .panel-heading{margin-bottom:15px}

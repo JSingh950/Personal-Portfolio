@@ -20,12 +20,11 @@
   const aboutLink = document.querySelector('.site-header a[href="#about"]');
   const annotation = document.querySelector('.chapter-annotation');
   const grid = document.querySelector('.scene-grid');
-  const hardwareOverlay = document.querySelector('.hardware-overlay'), hingeValue = document.querySelector('#hinge-value');
   let selected = 0, scene, motion, timeline, context, staticMode = true, failed = false, disposed = false;
   let manualTab = null, lastScroll = window.scrollY, resizeFrame, drawFrame, configuring = false;
   let mobile = window.innerWidth <= 900, lastWidth = window.innerWidth, lastHeight = window.innerHeight;
   const initial = { p:0, x:0, y:0, rx:.24, ry:-.34, rz:-.38, lid:1.53, cx:6.3, cy:8.8, cz:12.6, tx:0, ty:.15,
-    highlight:-.1, grid:0, annotations:0, markers:0, screenPower:0, bootProgress:0, lightSweep:0 };
+    highlight:-.1, grid:0, annotations:0, screenPower:0, bootProgress:0, lightSweep:0 };
   const openLid = -.1;
   const reading = { x:0, y:0, rx:0, ry:0, rz:0, cx:.2, cy:4, cz:7.9, tx:0, ty:2.6,
     highlight:0, grid:.2 };
@@ -74,8 +73,6 @@
     caption.textContent = captions[selected];
     caption.style.whiteSpace = 'pre-line';
     annotation.style.opacity = state.annotations;
-    hardwareOverlay.style.opacity = staticMode || mobile ? 0 : state.markers;
-    hingeValue.textContent = `${Math.round((Math.PI / 2 - state.lid) * 180 / Math.PI).toString().padStart(3, '0')}°`;
     // Entrance state is derived from scroll, so reversing restores it exactly.
     const entrance = staticMode || manualTab !== null ? 1 : clamp((p - starts[selected]) / .027);
     panels[selected].style.setProperty('--chapter-reveal', entrance);
@@ -145,12 +142,12 @@
       // Lower the camera toward the sidewall before the hinge begins to open.
       timeline.to(state, { y:mobile ? -.20 : .28, cx:mobile ? .6 : .45, cy:mobile ? 5 : 5.4,
         cz:mobile ? 10.2 : 11.2, ty:.35, rx:.13, ry:.04, rz:-.10,
-        highlight:.27, grid:.12, markers:.8, duration:.067 }, .1);
+        highlight:.27, grid:.12, duration:.067 }, .1);
       timeline.to(state, { cx:mobile ? -2.4 : -5.2, cy:mobile ? 5.8 : 6.3,
         cz:mobile ? 11.5 : 12.2, ty:.6, rx:.08, ry:.26, rz:.12,
-        highlight:.32, markers:1, duration:.033 }, .167);
+        highlight:.32, duration:.033 }, .167);
       timeline.to(state, { ...reading, cz:mobile ? 10 : reading.cz, duration:.11 }, .2);
-      timeline.to(state, { markers:0, annotations:1, duration:.035 }, .285);
+      timeline.to(state, { annotations:1, duration:.035 }, .285);
       timeline.to(state, { cx:-.4, cy:3.85, cz:7.65, ry:.035, highlight:-.25, grid:.5, duration:.035 }, .395);
       timeline.to(state, { cx:.42, cy:4.12, cz:7.85, ry:-.03, highlight:.22, grid:.32, duration:.035 }, .515);
       timeline.to(state, { cx:-.25, cy:3.8, cz:7.8, ry:.025, highlight:-.12, grid:.1, duration:.035 }, .635);
@@ -210,12 +207,12 @@
   const readingView = new URLSearchParams(location.search).get('view') === 'static';
   if (readingView) fallback();
   else Promise.all([
-    import('./laptop-scene.js?v=independent-water'),
-    import('./laptop-motion.js?v=anime-5')
+    import('./laptop-scene.js?v=clean-hardware'),
+    import('./laptop-motion.js?v=clean-hardware')
   ]).then(([{ createLaptopScene }, { createLaptopMotion }]) => {
     if (disposed) return;
     scene = createLaptopScene(canvas, screen, fallback);
-    motion = createLaptopMotion(hardwareOverlay, initial.lid, openLid);
+    motion = createLaptopMotion(initial.lid, openLid);
     canvas.dataset.renderer = 'webgl';
     configure(false);
     // A fresh deep link takes precedence over the browser's native anchor jump.
