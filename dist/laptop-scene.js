@@ -1,5 +1,5 @@
 import * as THREE from './assets/vendor/three.module.min.js';
-import { createLaptopWater } from './laptop-water.js?v=click-open-detail';
+import { createLaptopWater } from './laptop-water.js?v=detail-pass-2';
 
 // An original, procedural model. All hardware shares one rig; only the lid hinges.
 export function createLaptopScene(mount, screen, onFailure) {
@@ -17,6 +17,26 @@ export function createLaptopScene(mount, screen, onFailure) {
   const owned = new Set();
   const own = value => (owned.add(value), value);
   const water = createLaptopWater(own);
+  // Soft contact shadow: a radial-gradient ellipse under the machine.
+  // It lives outside the rig so pointer lean moves the laptop over its
+  // own shadow instead of dragging the shadow with it.
+  const shadowCanvas = document.createElement('canvas');
+  shadowCanvas.width = shadowCanvas.height = 256;
+  const shadowCtx = shadowCanvas.getContext('2d');
+  const shadowGradient = shadowCtx.createRadialGradient(128, 128, 10, 128, 128, 128);
+  shadowGradient.addColorStop(0, 'rgba(0,0,0,.85)');
+  shadowGradient.addColorStop(.55, 'rgba(0,0,0,.45)');
+  shadowGradient.addColorStop(1, 'rgba(0,0,0,0)');
+  shadowCtx.fillStyle = shadowGradient;
+  shadowCtx.fillRect(0, 0, 256, 256);
+  const shadowTexture = own(new THREE.CanvasTexture(shadowCanvas));
+  const contactShadow = new THREE.Mesh(
+    own(new THREE.PlaneGeometry(8.8, 5.8)),
+    own(new THREE.MeshBasicMaterial({ map: shadowTexture, transparent: true, opacity: .5, depthWrite: false }))
+  );
+  contactShadow.rotation.x = -Math.PI / 2;
+  contactShadow.position.y = -.98;
+  scene.add(contactShadow);
   // Matte flats and a narrow reflected band give the silhouette an inked-metal finish.
   // Local bevel normals keep the bright reflection off the broad faces.
   const lightDirection = { value: new THREE.Vector3() };
@@ -139,6 +159,22 @@ export function createLaptopScene(mount, screen, onFailure) {
     });
   });
   dummy.scale.set(1, 1, 1);
+  // Dished keycap tops: a slightly smaller, darker inset on every cap,
+  // instanced as one draw and lifted with the backlight wave.
+  const keyDish = new THREE.InstancedMesh(
+    own(new THREE.PlaneGeometry(1, 1)),
+    own(new THREE.MeshBasicMaterial({ color: 0x2c2927, transparent: true, opacity: .55, depthWrite: false })),
+    keyTransforms.length
+  );
+  keyTransforms.forEach((key, index) => {
+    dummy.position.set(key.x, .1915, key.z);
+    dummy.rotation.set(-Math.PI / 2, 0, 0);
+    dummy.scale.set(Math.max(.05, key.width - .09), .2, 1);
+    dummy.updateMatrix();
+    keyDish.setMatrixAt(index, dummy.matrix);
+  });
+  dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1);
+  rig.add(keyDish);
   legends.rotation.x = -Math.PI / 2;
   legends.position.set(0, .192, -.52);
   rig.add(keys);
@@ -156,6 +192,13 @@ export function createLaptopScene(mount, screen, onFailure) {
   keyGlowPlane.rotation.x = -Math.PI / 2;
   keyGlowPlane.position.set(0, .153, -.52);
   rig.add(keyGlowPlane);
+  const screenSpill = new THREE.Mesh(
+    own(new THREE.PlaneGeometry(5.7, .85)),
+    own(new THREE.MeshBasicMaterial({ color: 0xffc5a6, transparent: true, opacity: 0, depthWrite: false }))
+  );
+  screenSpill.rotation.x = -Math.PI / 2;
+  screenSpill.position.set(0, .145, -1.52);
+  rig.add(screenSpill);
   const trackRim = new THREE.LineSegments(
     own(new THREE.EdgesGeometry(new THREE.PlaneGeometry(2.44, 1.05))),
     own(new THREE.LineBasicMaterial({ color: 0xffc5a6, transparent: true, opacity: 0 }))
@@ -272,9 +315,18 @@ export function createLaptopScene(mount, screen, onFailure) {
   });
   lidArtwork.rotation.set(0, Math.PI, Math.PI);
   lidArtwork.position.set(0, 2.03, -.127);
+  const glowCanvas = document.createElement('canvas');
+  glowCanvas.width = glowCanvas.height = 128;
+  const glowCtx = glowCanvas.getContext('2d');
+  const glowGradient = glowCtx.createRadialGradient(64, 64, 4, 64, 64, 64);
+  glowGradient.addColorStop(0, 'rgba(255,197,166,.9)');
+  glowGradient.addColorStop(.55, 'rgba(255,197,166,.35)');
+  glowGradient.addColorStop(1, 'rgba(255,197,166,0)');
+  glowCtx.fillStyle = glowGradient;
+  glowCtx.fillRect(0, 0, 128, 128);
   const logoGlowPlane = new THREE.Mesh(
-    own(new THREE.PlaneGeometry(1.05, .68)),
-    own(new THREE.MeshBasicMaterial({ color: 0xffc5a6, transparent: true, opacity: 0, depthWrite: false }))
+    own(new THREE.PlaneGeometry(1.5, 1.05)),
+    own(new THREE.MeshBasicMaterial({ map: own(new THREE.CanvasTexture(glowCanvas)), transparent: true, opacity: 0, depthWrite: false }))
   );
   logoGlowPlane.rotation.y = Math.PI;
   logoGlowPlane.position.set(0, 2.03, -.13);
@@ -410,15 +462,22 @@ export function createLaptopScene(mount, screen, onFailure) {
     target.set(state.tx, state.ty, 0); camera.lookAt(target); camera.updateMatrixWorld();
     lightDirection.value.copy(worldLight).applyAxisAngle(THREE.Object3D.DEFAULT_UP, state.highlight + state.lightSweep).transformDirection(camera.matrixWorldInverse);
     fillDirection.value.copy(worldFill).transformDirection(camera.matrixWorldInverse);
-    const deckGlow = state.deckGlow || 0, screenGlow = state.screenGlow || 0, hingeGlow = state.hingeGlow || 0;
+    const deckGlow = state.deckGlow || 0, screenGlow = state.screenGlow || 0, hingeGlow = state.hingeGlow || 0, hover = state.hover || 0;
     legends.material.opacity = .68 + deckGlow * .32;
     keyMaterial.color.copy(keyBase).lerp(keyLit, deckGlow * .72);
     trackMaterial.color.copy(trackBase).lerp(trackLit, deckGlow * .55);
-    led.material.opacity = .32 + Math.max(hingeGlow, state.latchGlow || 0) * .68;
+    led.material.opacity = Math.min(1, .32 + Math.max(hingeGlow, state.latchGlow || 0, hover) * .68);
     led.scale.x = 1 + hingeGlow * .18 + (state.latchGlow || 0) * .1;
     keyGlowPlane.material.opacity = deckGlow * .17;
+    screenSpill.material.opacity = screenGlow * .1;
+    const shadowSpread = state.shadow || 0;
+    contactShadow.material.opacity = .52 - shadowSpread * .16;
+    contactShadow.scale.set(1 + shadowSpread * .14, 1 + shadowSpread * .2, 1);
+    contactShadow.position.x = state.x * .82;
+    contactShadow.position.z = -.25 - shadowSpread * .3;
     trackRim.material.opacity = (state.trackGlow || 0) * .55;
-    logoGlowPlane.material.opacity = (state.logoGlow || 0) * .16;
+    logoGlowPlane.material.opacity = ((state.logoGlow || 0) + hover * .8) * .3;
+    capRings.material.opacity = .16 + hover * .5 + hingeGlow * .3;
     webcam.material.opacity = .5 + screenGlow * .5;
     webcamRing.material.opacity = .35 + (state.cameraGlow || 0) * .5;
     webcamGlint.material.opacity = (state.cameraGlow || 0) * .85;
@@ -435,7 +494,14 @@ export function createLaptopScene(mount, screen, onFailure) {
         dummy.scale.set(key.width, 1, .29);
         dummy.updateMatrix();
         keys.setMatrixAt(index, dummy.matrix);
+        dummy.position.y += .0185;
+        dummy.rotation.set(-Math.PI / 2, 0, 0);
+        dummy.scale.set(Math.max(.05, key.width - .09), .2, 1);
+        dummy.updateMatrix();
+        keyDish.setMatrixAt(index, dummy.matrix);
+        dummy.rotation.set(0, 0, 0);
       });
+      keyDish.instanceMatrix.needsUpdate = true;
       dummy.scale.set(1, 1, 1);
       keys.instanceMatrix.needsUpdate = true;
     }
@@ -475,12 +541,13 @@ export function createLaptopScene(mount, screen, onFailure) {
   resize();
   return {
     update, resize, hitTest,
+    pulseWater() { water.pulse(); },
     dispose() {
       if (disposed) return; disposed = true;
       stopWater();
       document.removeEventListener('visibilitychange', suspendHiddenWater);
       renderer.domElement.removeEventListener('webglcontextlost', contextLost);
-      speakers.dispose(); collars.dispose(); vents.dispose(); caps.dispose(); capRings.dispose(); mics.dispose(); keys.dispose(); owned.forEach(value => value.dispose());
+      speakers.dispose(); collars.dispose(); vents.dispose(); caps.dispose(); capRings.dispose(); mics.dispose(); keys.dispose(); keyDish.dispose(); owned.forEach(value => value.dispose());
       renderer.dispose(); renderer.domElement.remove();
     }
   };

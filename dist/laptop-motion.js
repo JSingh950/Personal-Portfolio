@@ -18,7 +18,8 @@ export function createLaptopMotion(closedLid, openLid) {
     keyWave: 0,
     trackGlow: 0,
     cameraGlow: 0,
-    flex: 0
+    flex: 0,
+    shadow: 0
   };
   const lidTravel = openLid - closedLid;
   const pressedLid = closedLid - lidTravel * .008;
@@ -48,6 +49,9 @@ export function createLaptopMotion(closedLid, openLid) {
     .add(hardware, { lid: [takeup, openLid], ease: hinge }, 2500)
     .add(hardware, { flex: [0, 1], duration: 420, ease: 'outSine' }, 2020)
     .add(hardware, { flex: [1, 0], duration: 760, ease: 'inOutSine' }, 2520)
+    // The contact shadow spreads and softens as the lid's mass moves
+    // back over the hinge, grounding the machine through the opening.
+    .add(hardware, { shadow: [0, 1], duration: 1150, ease: 'inOutSine' }, 2020)
 
     // Hardware light follows the mechanism rather than switching on with
     // the display: hinge first, keyboard deck second, screen last. A

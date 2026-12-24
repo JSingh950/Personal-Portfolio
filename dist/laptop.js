@@ -24,13 +24,13 @@
   let selected = 0, scene, motion, timeline, context, staticMode = true, failed = false, disposed = false;
   let manualTab = null, lastScroll = window.scrollY, resizeFrame, drawFrame, configuring = false;
   let opening = false, openFrame = 0, hoverFrame = 0;
-  let pointerToX, pointerToY;
+  let pointerToX, pointerToY, hoverTo;
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
   let mobile = window.innerWidth <= 900, lastWidth = window.innerWidth, lastHeight = window.innerHeight;
   const initial = { p:0, x:0, y:0, rx:.24, ry:-.34, rz:-.38, lid:1.53, cx:6.3, cy:8.8, cz:12.6, tx:0, ty:.15,
     highlight:-.1, grid:0, annotations:0, screenPower:0, bootProgress:0, lightSweep:0,
     deckGlow:0, screenGlow:0, hingeGlow:0, latchGlow:0, logoGlow:0, keyWave:0,
-    trackGlow:0, cameraGlow:0, flex:0, pointerX:0, pointerY:0 };
+    trackGlow:0, cameraGlow:0, flex:0, shadow:0, hover:0, pointerX:0, pointerY:0 };
   const openLid = -.1;
   const reading = { x:0, y:0, rx:0, ry:0, rz:0, cx:.2, cy:4, cz:7.9, tx:0, ty:2.6,
     highlight:0, grid:.2 };
@@ -78,6 +78,7 @@
       state.trackGlow = hardware.trackGlow;
       state.cameraGlow = hardware.cameraGlow;
       state.flex = hardware.flex;
+      state.shadow = hardware.shadow;
     }
     const ready = staticMode || p >= .31;
     const focused = mobile && ready;
@@ -91,6 +92,9 @@
     screen.style.setProperty('--screen-power', state.screenPower);
     screen.style.setProperty('--screen-reveal', screenReveal);
     screen.style.setProperty('--boot-progress', state.bootProgress);
+    // The glass reflection sweeps across the display as the lid rises
+    // through the reading angle, then rests.
+    screen.style.setProperty('--glass-sweep', staticMode ? 1 : clamp((p - .235) / .13));
     if (!staticMode && manualTab === null) {
       let index = 0; starts.forEach((value, i) => { if (p >= value) index = i; });
       if (index !== selected) selectTab(index);
@@ -158,6 +162,7 @@
     const fromY = window.scrollY;
     if (Math.abs(targetY - fromY) < 4) return;
     opening = true; manualTab = 0; selectTab(0);
+    scene.pulseWater?.(); hoverTo?.(0);
     const distance = Math.abs(targetY - fromY) / Math.max(1, trigger.end - trigger.start);
     const duration = Math.max(1450, Math.min(2200, 750 + distance * 4200));
     const started = performance.now();
@@ -184,7 +189,8 @@
     configuring = true;
     const previous = timeline?.scrollTrigger?.progress ?? state.p;
     context?.revert(); context = null; timeline = null;
-    pointerToX?.tween?.kill(); pointerToY?.tween?.kill(); pointerToX = pointerToY = null;
+    pointerToX?.tween?.kill(); pointerToY?.tween?.kill(); hoverTo?.tween?.kill();
+    pointerToX = pointerToY = hoverTo = null; state.hover = 0;
     mobile = window.innerWidth <= 900;
     staticMode = failed || !scene || body.classList.contains('motion-paused') || !window.gsap || !window.ScrollTrigger;
     body.classList.add('enhanced');
@@ -194,13 +200,14 @@
     Object.assign(state, initial);
     scene?.resize();
     if (staticMode) {
-      Object.assign(state, finale, { lid:openLid, screenPower:1, deckGlow:.38, screenGlow:.45, hingeGlow:.18, latchGlow:.3, logoGlow:.22, keyWave:1, trackGlow:.42, cameraGlow:.55, flex:0, p:starts[selected] + .035 });
+      Object.assign(state, finale, { lid:openLid, screenPower:1, deckGlow:.38, screenGlow:.45, hingeGlow:.18, latchGlow:.3, logoGlow:.22, keyWave:1, trackGlow:.42, cameraGlow:.55, flex:0, shadow:1, hover:0, p:starts[selected] + .035 });
       configuring = false; jumpTo(0); paint(); return;
     }
     window.gsap.registerPlugin(window.ScrollTrigger);
     if (!mobile && finePointer.matches) {
       pointerToX = window.gsap.quickTo(state, 'pointerX', { duration:.75, ease:'power3.out', onUpdate:schedulePaint });
       pointerToY = window.gsap.quickTo(state, 'pointerY', { duration:.75, ease:'power3.out', onUpdate:schedulePaint });
+      hoverTo = window.gsap.quickTo(state, 'hover', { duration:.45, ease:'power2.out', onUpdate:schedulePaint });
     }
     const phone = window.innerWidth <= 700;
     if (mobile) Object.assign(state, { cx:3, cy:6.5, cz:phone ? 9.5 : 12, rz:-.2 });
@@ -282,16 +289,18 @@
       const { clientX, clientY } = event;
       cancelAnimationFrame(hoverFrame);
       hoverFrame = requestAnimationFrame(() => {
-        story.classList.toggle('laptop-hover', !!scene?.hitTest(clientX, clientY));
+        const hit = !!scene?.hitTest(clientX, clientY);
+        story.classList.toggle('laptop-hover', hit);
+        hoverTo?.(hit ? 1 : 0);
       });
-    } else story.classList.remove('laptop-hover');
+    } else { story.classList.remove('laptop-hover'); hoverTo?.(0); }
     if (staticMode || mobile || !pointerToX || document.querySelector('dialog[open]')) return;
     const readingSurface = event.target.closest('.screen-ui, .site-header');
     const x = readingSurface ? 0 : (event.clientX / window.innerWidth - .5) * 2;
     const y = readingSurface ? 0 : (event.clientY / window.innerHeight - .5) * 2;
     pointerToX(x); pointerToY(y);
   }, { passive:true });
-  listen(story, 'pointerleave', () => { pointerToX?.(0); pointerToY?.(0); story.classList.remove('laptop-hover'); }, { passive:true });
+  listen(story, 'pointerleave', () => { pointerToX?.(0); pointerToY?.(0); hoverTo?.(0); story.classList.remove('laptop-hover'); }, { passive:true });
   listen(window, 'resize', () => {
     if (window.innerWidth === lastWidth && Math.abs(window.innerHeight - lastHeight) < 3) return;
     lastWidth = window.innerWidth; lastHeight = window.innerHeight;
@@ -316,8 +325,8 @@
   const readingView = new URLSearchParams(location.search).get('view') === 'static';
   if (readingView) fallback();
   else Promise.all([
-    import('./laptop-scene.js?v=click-open-detail'),
-    import('./laptop-motion.js?v=click-open-detail')
+    import('./laptop-scene.js?v=detail-pass-2'),
+    import('./laptop-motion.js?v=detail-pass-2')
   ]).then(([{ createLaptopScene }, { createLaptopMotion }]) => {
     if (disposed) return;
     scene = createLaptopScene(canvas, screen, fallback);
@@ -332,7 +341,7 @@
   document.fonts.ready.then(() => { window.ScrollTrigger?.refresh(); schedulePaint(); });
   listen(window, 'pagehide', event => {
     if (event.persisted) return;
-    disposed = true; cancelAnimationFrame(openFrame); context?.revert(); pointerToX?.tween?.kill(); pointerToY?.tween?.kill(); motion?.dispose(); scene?.dispose();
+    disposed = true; cancelAnimationFrame(openFrame); context?.revert(); pointerToX?.tween?.kill(); pointerToY?.tween?.kill(); hoverTo?.tween?.kill(); motion?.dispose(); scene?.dispose();
     cancelAnimationFrame(resizeFrame); cancelAnimationFrame(drawFrame); cancelAnimationFrame(hoverFrame); listeners.forEach(remove => remove());
   });
 })();

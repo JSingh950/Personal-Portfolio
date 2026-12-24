@@ -46,7 +46,7 @@ assert.equal(JSON.parse(readFileSync(resolve(root, '.openai/hosting.json'), 'utf
 console.log('PASS: unique IDs, one h1, all assets/anchors, six case studies, five linked tabs, CSS blocks, hosting manifest.');
 
 const motion = readFileSync(resolve(dist, 'laptop-motion.js'), 'utf8');
-for (const value of ['lid', 'power', 'boot', 'keyLight', 'deckGlow', 'screenGlow', 'hingeGlow', 'latchGlow', 'logoGlow', 'keyWave', 'trackGlow', 'cameraGlow', 'flex']) {
+for (const value of ['lid', 'power', 'boot', 'keyLight', 'deckGlow', 'screenGlow', 'hingeGlow', 'latchGlow', 'logoGlow', 'keyWave', 'trackGlow', 'cameraGlow', 'flex', 'shadow']) {
   assert(motion.includes(`${value}:`), `Missing Anime.js hardware state: ${value}`);
 }
 assert(motion.includes("from './assets/vendor/anime-5.0.0.min.js'"), 'Anime.js must stay self-hosted');

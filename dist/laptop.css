@@ -545,3 +545,22 @@ dialog[open] #dialog-content > *:nth-child(6) { animation-delay: .175s; }
 }
 .static-view .laptop-open-hint,
 .fallback-view .laptop-open-hint { display: none; }
+
+/* Iteration 2: glass sweep, boot-dot stagger, hover affordance. */
+.screen-ui { --glass-sweep: 1; --boot-progress: 1; }
+.screen-ui::after {
+  background:
+    linear-gradient(112deg, transparent 0 39%, rgb(255 197 166 / .055) 47%, rgb(255 255 255 / .028) 51%, transparent 60%),
+    linear-gradient(to bottom, rgb(255 255 255 / .025), transparent 18%, transparent 82%, rgb(0 0 0 / .08));
+  background-size: 240% 100%, 100% 100%;
+  background-position: calc((1 - var(--glass-sweep)) * 115%) 0, 0 0;
+  background-repeat: no-repeat;
+}
+.window-dots i { opacity: calc(.25 + .75 * clamp(0, calc(var(--boot-progress) * 3), 1)); }
+.window-dots i:nth-child(2) { opacity: calc(.25 + .75 * clamp(0, calc(var(--boot-progress) * 3 - 1), 1)); }
+.window-dots i:nth-child(3) { opacity: calc(.25 + .75 * clamp(0, calc(var(--boot-progress) * 3 - 2), 1)); }
+.laptop-story.laptop-hover .laptop-open-hint {
+  border-color: rgb(255 197 166 / .8);
+  background: rgb(46 40 36 / .88);
+  translate: -50% -2px;
+}

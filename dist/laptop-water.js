@@ -5,6 +5,7 @@ export function createLaptopWater(own) {
   const camera = new THREE.PerspectiveCamera(35, 1, .1, 100);
   const uniforms = {
     phase: { value: 0 },
+    impulse: { value: 0 },
     reveal: { value: 0 },
     deep: { value: new THREE.Color('#122022') },
     silver: { value: new THREE.Color('#677879') },
@@ -24,6 +25,7 @@ export function createLaptopWater(own) {
     `,
     fragmentShader: `
       uniform float phase;
+      uniform float impulse;
       uniform float reveal;
       uniform vec3 deep;
       uniform vec3 silver;
@@ -49,12 +51,16 @@ export function createLaptopWater(own) {
         float ring = smoothstep(.68, .99, crest)
                    * smoothstep(.48, 1.2, radius)
                    * (1.0 - smoothstep(1.6, 5.9, radius));
+        // A click-to-open sends one stronger ring out from under the
+        // machine, decaying back into the ambient ripple.
+        float pulse = impulse * smoothstep(.55, .98, sin(9.0 * radius - phase * 9.0))
+                    * (1.0 - smoothstep(1.2, 6.5, radius));
         float ribbon = smoothstep(.35, .95, fold);
         float glint = smoothstep(.72, 1.0, fold + ring * .21);
         float reflectedStrip = exp(-abs(p.x + p.y * .48 + .4) * .55);
         vec3 reflection = mix(silver, copper, reflectedStrip * .78);
         vec3 color = mix(deep, reflection, .29 + glint * .71);
-        float shade = .10 + ribbon * .24 + glint * .52 + ring * .18;
+        float shade = .10 + ribbon * .24 + glint * .52 + ring * .18 + pulse * .34;
         gl_FragColor = vec4(color, reveal * reach * shade);
         #include <colorspace_fragment>
       }
@@ -77,6 +83,10 @@ export function createLaptopWater(own) {
     },
     advance(seconds) {
       uniforms.phase.value += seconds * .42;
+      uniforms.impulse.value *= Math.exp(-seconds * 1.15);
+    },
+    pulse() {
+      uniforms.impulse.value = 1;
     }
   };
 }
