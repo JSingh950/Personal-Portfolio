@@ -23,14 +23,14 @@
   const openHint = document.querySelector('.laptop-open-hint');
   let selected = 0, scene, motion, timeline, context, staticMode = true, failed = false, disposed = false;
   let manualTab = null, lastScroll = window.scrollY, resizeFrame, drawFrame, configuring = false;
-  let opening = false, openFrame = 0, hoverFrame = 0;
+  let opening = false, openFrame = 0, hoverFrame = 0, wasFinale = false;
   let pointerToX, pointerToY, hoverTo;
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
   let mobile = window.innerWidth <= 900, lastWidth = window.innerWidth, lastHeight = window.innerHeight;
   const initial = { p:0, x:0, y:0, rx:.24, ry:-.34, rz:-.38, lid:1.53, cx:6.3, cy:8.8, cz:12.6, tx:0, ty:.15,
     highlight:-.1, grid:0, annotations:0, screenPower:0, bootProgress:0, lightSweep:0,
     deckGlow:0, screenGlow:0, hingeGlow:0, latchGlow:0, logoGlow:0, keyWave:0,
-    trackGlow:0, cameraGlow:0, flex:0, shadow:0, hover:0, pointerX:0, pointerY:0 };
+    trackGlow:0, cameraGlow:0, flex:0, shadow:0, hover:0, finale:0, pointerX:0, pointerY:0 };
   const openLid = -.1;
   const reading = { x:0, y:0, rx:0, ry:0, rz:0, cx:.2, cy:4, cz:7.9, tx:0, ty:2.6,
     highlight:0, grid:.2 };
@@ -99,12 +99,24 @@
       let index = 0; starts.forEach((value, i) => { if (p >= value) index = i; });
       if (index !== selected) selectTab(index);
     }
-    chapterNumber.textContent = `${String(selected + 1).padStart(2, '0')} — ${names[selected]}`;
-    caption.textContent = captions[selected];
+    const finaleReveal = staticMode ? 0 : clamp((p - .925) / .055);
+    state.finale = staticMode ? 0 : clamp((p - .86) / .14);
+    if (finaleReveal > .5) {
+      chapterNumber.textContent = '— FINALE';
+      caption.textContent = 'Curiosity\nin motion.';
+    } else {
+      chapterNumber.textContent = `${String(selected + 1).padStart(2, '0')} — ${names[selected]}`;
+      caption.textContent = captions[selected];
+    }
+    if (!staticMode && p > .905 && !wasFinale) { wasFinale = true; scene?.pulseWater?.(); }
+    if (p < .85) wasFinale = false;
     caption.style.whiteSpace = 'pre-line';
     // Entrance state is derived from scroll, so reversing restores it exactly.
     const entrance = staticMode || manualTab !== null ? 1 : clamp((p - starts[selected]) / .034);
-    annotation.style.opacity = state.annotations * (.28 + entrance * .72);
+    annotation.style.opacity = Math.max(
+      state.annotations * (.28 + entrance * .72),
+      finaleReveal * .92
+    );
     annotation.style.translate = `0 ${(1 - entrance) * 7}px`;
     annotation.style.setProperty('--annotation-reveal', entrance);
     panels[selected].style.setProperty('--chapter-reveal', entrance);
@@ -238,8 +250,15 @@
       timeline.to(state, { cx:.42, cy:4.12, cz:7.85, ry:-.03, highlight:.22, grid:.32, duration:.035 }, .515);
       timeline.to(state, { cx:-.25, cy:3.8, cz:7.8, ry:.025, highlight:-.12, grid:.1, duration:.035 }, .635);
       timeline.to(state, { cx:0, cy:4, cz:8, ry:0, rz:0, highlight:.08, grid:.2, duration:.035 }, .755);
-      if (!mobile) timeline.to(state, { ...finale, duration:.14 }, .86);
-      else timeline.to(state, { grid:0, annotations:0, duration:.14 }, .86);
+      if (!mobile) {
+        // Two-stage pullback: rise and widen first, then settle into
+        // the closing pose so the move lands instead of just stopping.
+        timeline.to(state, { cx:1.15, cy:6.4, cz:13.1, ty:1.35, ry:-.17, rz:-.045,
+          highlight:.3, grid:0, annotations:0, duration:.075, ease:'power2.out' }, .86);
+        timeline.to(state, { ...finale, duration:.065, ease:'power2.inOut' }, .935);
+      } else {
+        timeline.to(state, { grid:0, annotations:0, cz:11.4, cy:5.6, duration:.14 }, .86);
+      }
     }, story);
     window.ScrollTrigger.refresh();
     if (keepProgress) {
@@ -325,8 +344,8 @@
   const readingView = new URLSearchParams(location.search).get('view') === 'static';
   if (readingView) fallback();
   else Promise.all([
-    import('./laptop-scene.js?v=detail-pass-2'),
-    import('./laptop-motion.js?v=detail-pass-2')
+    import('./laptop-scene.js?v=detail-pass-3'),
+    import('./laptop-motion.js?v=detail-pass-3')
   ]).then(([{ createLaptopScene }, { createLaptopMotion }]) => {
     if (disposed) return;
     scene = createLaptopScene(canvas, screen, fallback);

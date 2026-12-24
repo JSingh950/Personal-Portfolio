@@ -73,7 +73,18 @@ export function createLaptopMotion(closedLid, openLid) {
     // Boot progress accelerates, then eases into the ready state instead
     // of arriving at a constant mechanical rate.
     .add(hardware, { boot: [0, .72], duration: 300, ease: 'outCubic' }, 2620)
-    .add(hardware, { boot: [.72, 1], duration: 260, ease: 'inOutSine' }, 2920);
+    .add(hardware, { boot: [.72, 1], duration: 260, ease: 'inOutSine' }, 2920)
+
+    // Finale: as the camera pulls back the lid settles a fraction and
+    // returns, and the hardware light warms back up so the machine
+    // reads as the subject of a closing shot rather than a document.
+    .add(hardware, { lid: [openLid, openLid + .014], duration: 620, ease: 'inOutSine' }, 8720)
+    .add(hardware, { lid: [openLid + .014, openLid], duration: 660, ease: 'inOutSine' }, 9340)
+    .add(hardware, { deckGlow: [.38, .62], duration: 900, ease: 'inOutSine' }, 8680)
+    .add(hardware, { screenGlow: [.45, .72], duration: 900, ease: 'inOutSine' }, 8680)
+    .add(hardware, { hingeGlow: [.18, .42], duration: 900, ease: 'inOutSine' }, 8680)
+    .add(hardware, { logoGlow: [.22, .5], duration: 900, ease: 'inOutSine' }, 8680)
+    .add(hardware, { shadow: [1, 1.18], duration: 1000, ease: 'inOutSine' }, 8620);
 
   return {
     seek(progress) {
