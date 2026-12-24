@@ -94,11 +94,16 @@
   const address = document.querySelector('.os-email');
   if (navigator.clipboard?.writeText) {
     copyEmail.hidden = false;
+    let copyTimer;
     copyEmail.addEventListener('click', async () => {
       copyStatus.textContent = '';
+      copyEmail.classList.remove('is-copied');
+      clearTimeout(copyTimer);
       try {
         await navigator.clipboard.writeText(address.textContent.trim());
         copyStatus.textContent = 'Email copied.';
+        copyEmail.classList.add('is-copied');
+        copyTimer = setTimeout(() => copyEmail.classList.remove('is-copied'), 1600);
       } catch {
         const range = document.createRange();
         range.selectNodeContents(address);

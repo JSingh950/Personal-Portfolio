@@ -245,3 +245,303 @@ body:not(.enhanced) .story-footer{position:relative;left:auto;right:auto;margin-
   opacity: calc(.58 + .42 * var(--beat));
   translate: 0 calc((1 - var(--beat)) * 8px);
 }
+
+/* Preview polish: motion stays inside Jeeyan's existing layout and palette.
+   Transforms and color do the work, so nothing shifts as it responds. */
+.chapter-beat {
+  --beat: clamp(0, calc((var(--chapter-reveal, 1) - var(--beat-delay, 0)) * 1.55), 1);
+  opacity: calc(.34 + .66 * var(--beat));
+  translate: 0 calc((1 - var(--beat)) * 10px);
+}
+.annotation-rule {
+  transform: scaleX(var(--annotation-reveal, 1));
+  transform-origin: left center;
+}
+.site-header nav a,
+.wordmark,
+.os-tabs button,
+.os-link,
+.os-socials a,
+.os-email,
+.copy-email,
+.featured-project,
+.project-row,
+.os-tags span,
+.profile-portrait img,
+.os-timeline summary b,
+.case-study-link span,
+.project-row > span:last-child,
+.flow-step,
+.flow-dot {
+  transition:
+    color .22s ease,
+    background-color .22s ease,
+    border-color .22s ease,
+    opacity .22s ease,
+    filter .3s ease,
+    transform .28s cubic-bezier(.22, 1, .36, 1),
+    translate .28s cubic-bezier(.22, 1, .36, 1);
+}
+.site-header nav a { position: relative; }
+.site-header nav a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  height: 1px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform .3s cubic-bezier(.22, 1, .36, 1);
+}
+.site-header nav a:hover::after,
+.site-header nav a:focus-visible::after {
+  transform: scaleX(1);
+  transform-origin: left center;
+}
+.wordmark .brand-symbol i { transition: transform .3s cubic-bezier(.34, 1.56, .64, 1); }
+.wordmark:hover .brand-symbol i,
+.wordmark:focus-visible .brand-symbol i { transform: translateY(-2px) scale(1.25); }
+.os-tabs button:hover { translate: 0 -1px; }
+.os-tabs button:active,
+.copy-email:active { translate: 0 1px; }
+.os-tabs button[aria-selected="true"] { translate: 0 0; }
+.os-link:hover,
+.os-socials a:hover,
+.os-socials a:focus-visible { color: #ffd4bc; }
+.os-tags span:hover {
+  color: #ffd4bc;
+  border-color: #8a6a58;
+  translate: 0 -1px;
+}
+.profile-portrait { overflow: hidden; }
+.profile-portrait img { transform-origin: center 38%; }
+.profile-portrait:hover img {
+  filter: saturate(.82) contrast(1.03);
+  transform: scale(1.018);
+}
+.featured-project,
+.project-row { will-change: transform; }
+.featured-project:hover,
+.featured-project:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgb(0 0 0 / .18);
+}
+.featured-project:active,
+.project-row:active { transform: translateY(1px) scale(.997); }
+.featured-project:hover .case-study-link span,
+.featured-project:focus-visible .case-study-link span { translate: 3px -2px; }
+.flow-step { transition-delay: 0s; }
+.featured-project:hover .flow-step,
+.featured-project:focus-visible .flow-step { translate: 3px 0; }
+.featured-project:hover .flow-step:nth-of-type(3),
+.featured-project:focus-visible .flow-step:nth-of-type(3) { transition-delay: .045s; }
+.featured-project:hover .flow-step:nth-of-type(4),
+.featured-project:focus-visible .flow-step:nth-of-type(4) { transition-delay: .09s; }
+.featured-project:hover .flow-dot,
+.featured-project:focus-visible .flow-dot { background: var(--accent); }
+.project-row:hover,
+.project-row:focus-visible { translate: 3px 0; }
+.project-row:hover > span:last-child,
+.project-row:focus-visible > span:last-child { translate: 3px -2px; }
+.os-timeline summary:hover strong,
+.os-timeline summary:focus-visible strong { color: #ffd4bc; }
+.os-timeline summary b { display: inline-block; }
+.os-timeline details[open] > p {
+  animation: detail-enter .34s cubic-bezier(.22, 1, .36, 1) both;
+}
+.copy-email.is-copied {
+  color: #211913;
+  background: #ffc5a6;
+  border-color: #ffc5a6;
+}
+.os-panel.panel-enter {
+  animation: panel-enter .38s cubic-bezier(.22, 1, .36, 1) both;
+}
+dialog[open] {
+  animation: dialog-enter .34s cubic-bezier(.22, 1, .36, 1) both;
+}
+dialog[open]::backdrop {
+  animation: backdrop-enter .28s ease both;
+}
+dialog[open] #dialog-content > * {
+  animation: detail-enter .4s cubic-bezier(.22, 1, .36, 1) both;
+}
+dialog[open] #dialog-content > *:nth-child(2) { animation-delay: .035s; }
+dialog[open] #dialog-content > *:nth-child(3) { animation-delay: .07s; }
+dialog[open] #dialog-content > *:nth-child(4) { animation-delay: .105s; }
+dialog[open] #dialog-content > *:nth-child(5) { animation-delay: .14s; }
+dialog[open] #dialog-content > *:nth-child(6) { animation-delay: .175s; }
+@keyframes panel-enter {
+  from { opacity: .35; translate: 0 7px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes detail-enter {
+  from { opacity: 0; translate: 0 6px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes dialog-enter {
+  from { opacity: 0; translate: 0 14px; scale: .985; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+@keyframes backdrop-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (hover: none) {
+  .featured-project:hover,
+  .project-row:hover,
+  .os-tabs button:hover { transform: none; translate: 0 0; }
+}
+
+/* Spatial continuity: the DOM page is treated as the laptop's display, not
+   a card pasted over it. Glass, shadow, and brightness follow power state. */
+.screen-ui {
+  --screen-power: 1;
+  --screen-reveal: 1;
+  isolation: isolate;
+  box-shadow:
+    0 0 0 8px #1c1b20,
+    inset 0 1px 0 rgb(255 197 166 / calc(.05 + var(--screen-power) * .07)),
+    inset 0 -18px 34px rgb(0 0 0 / .16),
+    0 28px 90px rgb(0 0 0 / calc(.18 + var(--screen-reveal) * .14));
+  filter:
+    brightness(calc(.9 + var(--screen-power) * .1))
+    saturate(calc(.92 + var(--screen-power) * .08));
+}
+.screen-ui::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  background:
+    linear-gradient(112deg, transparent 0 39%, rgb(255 197 166 / .055) 47%, rgb(255 255 255 / .028) 51%, transparent 60%),
+    linear-gradient(to bottom, rgb(255 255 255 / .025), transparent 18%, transparent 82%, rgb(0 0 0 / .08));
+  opacity: calc(var(--screen-power) * .72);
+}
+.os-toolbar,
+.os-tabs,
+.os-panels,
+.os-footer { position: relative; z-index: 1; }
+.os-panel {
+  scroll-padding-top: 18px;
+  overscroll-behavior: contain;
+  text-rendering: optimizeLegibility;
+  font-kerning: normal;
+}
+.os-panel h2,
+.featured-copy strong,
+.os-people strong,
+.os-email { text-wrap: balance; }
+.os-panel p,
+.os-timeline details > p,
+.os-people p { text-wrap: pretty; }
+.os-about { align-items: start; }
+.about-copy { max-width: 62ch; }
+.panel-heading { align-items: end; }
+.os-projects { align-items: stretch; }
+.project-row { border-radius: 4px; }
+.os-timeline summary { align-items: baseline; }
+.os-people article { min-width: 0; }
+.os-connect .contact-address { align-items: baseline; }
+.os-tabs button::before {
+  content: "";
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 7px;
+  height: 1px;
+  background: var(--accent);
+  opacity: 0;
+  transform: scaleX(.35);
+  transform-origin: left center;
+  transition: opacity .24s ease, transform .34s cubic-bezier(.22, 1, .36, 1);
+}
+.os-tabs button[aria-selected="true"]::before {
+  opacity: .72;
+  transform: scaleX(1);
+}
+@media (max-width: 900px) {
+  .enhanced.screen-focus .screen-layer {
+    transition: inset .48s cubic-bezier(.22, 1, .36, 1);
+  }
+  .enhanced.screen-focus .screen-ui {
+    transition:
+      transform .48s cubic-bezier(.22, 1, .36, 1),
+      width .48s cubic-bezier(.22, 1, .36, 1),
+      height .48s cubic-bezier(.22, 1, .36, 1),
+      border-radius .48s ease,
+      box-shadow .48s ease,
+      filter .35s ease;
+  }
+  .os-tabs button::before { left: 9px; right: 9px; bottom: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .screen-ui { filter: none; }
+  .screen-ui::after { opacity: .28; }
+}
+.enhanced .screen-ui { visibility: visible; }
+.fallback-view .screen-ui::after { display: none; }
+
+/* Click-to-open affordance: one quiet pill in the existing palette. It
+   only exists while the laptop is closed or opening, and the laptop
+   itself is the real target (raycast in Three.js). */
+.laptop-open-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 34px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  translate: -50% 0;
+  padding: 11px 18px;
+  border: 1px solid rgb(255 197 166 / .32);
+  border-radius: 999px;
+  background: rgb(32 30 29 / .72);
+  color: #f0e2d6;
+  font-size: 12px;
+  letter-spacing: .04em;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 14px 36px rgb(0 0 0 / .3);
+  animation: open-hint-enter .6s cubic-bezier(.22, 1, .36, 1) both;
+  transition: border-color .25s ease, background-color .25s ease, opacity .3s ease, translate .3s cubic-bezier(.22, 1, .36, 1);
+}
+.laptop-open-hint span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 0 rgb(255 197 166 / .45);
+  animation: open-hint-pulse 2.2s ease-out infinite;
+}
+.laptop-open-hint:hover,
+.laptop-open-hint:focus-visible {
+  border-color: rgb(255 197 166 / .75);
+  background: rgb(46 40 36 / .85);
+  translate: -50% -2px;
+}
+.laptop-open-hint:active { translate: -50% 0; }
+.laptop-open-hint.is-opening { opacity: .75; cursor: progress; }
+.laptop-open-hint.is-opening span { animation-duration: .7s; }
+.laptop-story.laptop-hover { cursor: pointer; }
+.laptop-story.laptop-opening { cursor: progress; }
+@keyframes open-hint-enter {
+  from { opacity: 0; translate: -50% 10px; }
+  to { opacity: 1; translate: -50% 0; }
+}
+@keyframes open-hint-pulse {
+  0% { box-shadow: 0 0 0 0 rgb(255 197 166 / .45); }
+  70% { box-shadow: 0 0 0 9px rgb(255 197 166 / 0); }
+  100% { box-shadow: 0 0 0 0 rgb(255 197 166 / 0); }
+}
+@media (max-width: 900px) {
+  .laptop-open-hint { bottom: 22px; font-size: 11px; padding: 10px 15px; white-space: nowrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .laptop-open-hint, .laptop-open-hint span { animation: none; }
+}
+.static-view .laptop-open-hint,
+.fallback-view .laptop-open-hint { display: none; }

@@ -1,5 +1,5 @@
 import * as THREE from './assets/vendor/three.module.min.js';
-import { createLaptopWater } from './laptop-water.js?v=independent-water';
+import { createLaptopWater } from './laptop-water.js?v=click-open-detail';
 
 // An original, procedural model. All hardware shares one rig; only the lid hinges.
 export function createLaptopScene(mount, screen, onFailure) {
@@ -63,6 +63,8 @@ export function createLaptopScene(mount, screen, onFailure) {
   const lidInset = technicalMaterial(0x363331, .68);
   const trackMaterial = technicalMaterial(0x3b3836, .4);
   const glass = own(new THREE.MeshBasicMaterial({ color: 0x181817 }));
+  const keyBase = new THREE.Color(0x393634), keyLit = new THREE.Color(0x51463e);
+  const trackBase = new THREE.Color(0x3b3836), trackLit = new THREE.Color(0x4a4039);
 
   function panel(w, h, depth, radius, material, parent, x = 0, y = 0, z = 0, bevelSize = .028) {
     const s = new THREE.Shape(), a = -w / 2, b = -h / 2, r = radius;
@@ -96,6 +98,7 @@ export function createLaptopScene(mount, screen, onFailure) {
   const inkPositions = [];
   const keyLegend = new THREE.Vector3();
   let keyIndex = 0;
+  const keyTransforms = [];
 
   function hardwareGraphic(parent, w, h, px, py, paint) {
     const canvas = document.createElement('canvas');
@@ -125,6 +128,7 @@ export function createLaptopScene(mount, screen, onFailure) {
         dummy.scale.set(width - .045, 1, .29);
         dummy.updateMatrix();
         keys.setMatrixAt(keyIndex++, dummy.matrix);
+        keyTransforms.push({ x, z, width: width - .045 });
         for (let i = 0; i < keyEdgePositions.length; i += 3) {
           keyLegend.fromArray(keyEdgePositions, i).applyMatrix4(dummy.matrix);
           inkPositions.push(keyLegend.x, keyLegend.y, keyLegend.z);
@@ -142,6 +146,27 @@ export function createLaptopScene(mount, screen, onFailure) {
   trackEdge.rotation.x = -Math.PI / 2;
   const track = panel(2.42, 1.03, .018, .07, trackMaterial, rig, 0, .139, 1.23);
   track.rotation.x = -Math.PI / 2;
+  // Backlight wash sitting just under the keycaps, and a hairline rim that
+  // traces the trackpad once the deck wakes. Both are driven by the
+  // Anime.js hardware timeline, never by a free-running loop.
+  const keyGlowPlane = new THREE.Mesh(
+    own(new THREE.PlaneGeometry(5.44, 1.9)),
+    own(new THREE.MeshBasicMaterial({ color: 0xffc5a6, transparent: true, opacity: 0, depthWrite: false }))
+  );
+  keyGlowPlane.rotation.x = -Math.PI / 2;
+  keyGlowPlane.position.set(0, .153, -.52);
+  rig.add(keyGlowPlane);
+  const trackRim = new THREE.LineSegments(
+    own(new THREE.EdgesGeometry(new THREE.PlaneGeometry(2.44, 1.05))),
+    own(new THREE.LineBasicMaterial({ color: 0xffc5a6, transparent: true, opacity: 0 }))
+  );
+  trackRim.rotation.x = -Math.PI / 2;
+  trackRim.position.set(0, .152, 1.23);
+  rig.add(trackRim);
+  // Finger notch on the front lip: the physical affordance for opening.
+  const notch = panel(.92, .07, .05, .03, dark, rig, 0, .085, 2.075);
+  notch.rotation.x = -Math.PI / 2.6;
+  notch.userData.noOutline = true;
   const speakerGeometry = own(new THREE.PlaneGeometry(.024, .04));
   const speakers = new THREE.InstancedMesh(speakerGeometry, dark, 192);
   let n = 0;
@@ -182,8 +207,25 @@ export function createLaptopScene(mount, screen, onFailure) {
   panel(6.21, 3.87, .018, .11, dark, lid, 0, 2.03, .067);
   const screenMesh = new THREE.Mesh(own(new THREE.PlaneGeometry(5.96, 3.555)), glass);
   screenMesh.position.set(0, 2.03, .095); lid.add(screenMesh);
-  const webcam = new THREE.Mesh(own(new THREE.CircleGeometry(.025, 12)), own(new THREE.MeshBasicMaterial({ color: 0x375c64 })));
+  const webcam = new THREE.Mesh(own(new THREE.CircleGeometry(.025, 12)), own(new THREE.MeshBasicMaterial({ color: 0x375c64, transparent: true, opacity: .55 })));
   webcam.position.set(0, 3.92, .094); lid.add(webcam);
+  const webcamRing = new THREE.Mesh(
+    own(new THREE.RingGeometry(.034, .046, 24)),
+    own(new THREE.MeshBasicMaterial({ color: 0x8a7a6c, transparent: true, opacity: .5, side: THREE.DoubleSide }))
+  );
+  webcamRing.position.set(0, 3.92, .095); lid.add(webcamRing);
+  const webcamGlint = new THREE.Mesh(
+    own(new THREE.CircleGeometry(.008, 10)),
+    own(new THREE.MeshBasicMaterial({ color: 0xd9f2f4, transparent: true, opacity: 0 }))
+  );
+  webcamGlint.position.set(.009, 3.929, .096); lid.add(webcamGlint);
+  const mics = new THREE.InstancedMesh(own(new THREE.CircleGeometry(.006, 8)), dark, 4);
+  [-.09, -.065, .065, .09].forEach((offset, index) => {
+    dummy.position.set(offset, 3.92, .094);
+    dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+    mics.setMatrixAt(index, dummy.matrix);
+  });
+  lid.add(mics);
 
   // Local generated textures are small and contain only decorative hardware detail.
   function textTexture(text, color, size = 256) {
@@ -230,11 +272,18 @@ export function createLaptopScene(mount, screen, onFailure) {
   });
   lidArtwork.rotation.set(0, Math.PI, Math.PI);
   lidArtwork.position.set(0, 2.03, -.127);
-  const led = new THREE.Mesh(own(new THREE.PlaneGeometry(.35, .012)), own(new THREE.MeshBasicMaterial({ color: 0xe7a589 })));
+  const logoGlowPlane = new THREE.Mesh(
+    own(new THREE.PlaneGeometry(1.05, .68)),
+    own(new THREE.MeshBasicMaterial({ color: 0xffc5a6, transparent: true, opacity: 0, depthWrite: false }))
+  );
+  logoGlowPlane.rotation.y = Math.PI;
+  logoGlowPlane.position.set(0, 2.03, -.13);
+  lid.add(logoGlowPlane);
+  const led = new THREE.Mesh(own(new THREE.PlaneGeometry(.35, .012)), own(new THREE.MeshBasicMaterial({ color: 0xe7a589, transparent: true, opacity: .35 })));
   led.position.set(0, -.012, 2.096); rig.add(led);
   const outlineMaterial = own(new THREE.LineBasicMaterial({ color:0x121110 }));
   const outlines = [];
-  rig.traverse(object => { if (object.geometry?.type === 'ExtrudeGeometry') outlines.push(object); });
+  rig.traverse(object => { if (object.geometry?.type === 'ExtrudeGeometry' && !object.userData.noOutline) outlines.push(object); });
   outlines.forEach(object => {
     const lines = new THREE.LineSegments(own(new THREE.EdgesGeometry(object.geometry, 30)), outlineMaterial);
     object.add(lines);
@@ -252,6 +301,19 @@ export function createLaptopScene(mount, screen, onFailure) {
     dummy.rotation.set(0, 0, Math.PI / 2); dummy.updateMatrix(); collars.setMatrixAt(i, dummy.matrix);
   }
   rig.add(collars);
+  const caps = new THREE.InstancedMesh(own(new THREE.CylinderGeometry(.135, .135, .14, 16)), hingeMaterial, 2);
+  const capRings = new THREE.InstancedMesh(
+    own(new THREE.TorusGeometry(.135, .012, 6, 20)),
+    own(new THREE.MeshBasicMaterial({ color: 0xffc5a6, transparent: true, opacity: .16 })), 2);
+  [-1, 1].forEach((side, index) => {
+    dummy.position.set(side * 2.87, .16, -1.92);
+    dummy.rotation.set(0, 0, Math.PI / 2); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+    caps.setMatrixAt(index, dummy.matrix);
+    dummy.position.set(side * 2.945, .16, -1.92);
+    dummy.rotation.set(0, Math.PI / 2, 0); dummy.updateMatrix();
+    capRings.setMatrixAt(index, dummy.matrix);
+  });
+  rig.add(caps, capRings);
 
   const vents = new THREE.InstancedMesh(own(new THREE.BoxGeometry(.08, .018, .22)), dark, 40);
   for (let i = 0; i < 40; i++) {
@@ -265,6 +327,24 @@ export function createLaptopScene(mount, screen, onFailure) {
   const bootBar = new THREE.Mesh(own(new THREE.PlaneGeometry(.66, .012)),
     own(new THREE.MeshBasicMaterial({ color:0xffc5a6, transparent:true, depthWrite:false })));
   bootBar.position.set(0, 1.76, .099); lid.add(bootBar);
+  const bootRing = new THREE.Mesh(
+    own(new THREE.RingGeometry(.4, .408, 48, 1, Math.PI / 2, Math.PI * 2)),
+    own(new THREE.MeshBasicMaterial({ color: 0xffc5a6, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }))
+  );
+  bootRing.position.set(0, 2.03, .099); lid.add(bootRing);
+  const raycaster = new THREE.Raycaster();
+  raycaster.params.Line.threshold = .03;
+  const pointer = new THREE.Vector2();
+  let lastKeyWave = -1;
+  function hitTest(clientX, clientY) {
+    if (disposed) return false;
+    const rect = mount.getBoundingClientRect();
+    if (!rect.width || !rect.height) return false;
+    pointer.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+    scene.updateMatrixWorld(true);
+    raycaster.setFromCamera(pointer, camera);
+    return raycaster.intersectObject(rig, true).length > 0;
+  }
   let width = 1, height = 1, mobile = false, disposed = false;
   let waterFrame = 0, lastWaterTick = 0, lastRender = -Infinity;
   let playWater = false, showModel = true;
@@ -320,21 +400,60 @@ export function createLaptopScene(mount, screen, onFailure) {
     if (playWater) {
       if (!waterFrame) waterFrame = requestAnimationFrame(driftWater);
     } else stopWater();
-    rig.position.set(state.x, state.y, 0);
-    rig.rotation.set(state.rx, state.ry, state.rz);
+    const pointerX = state.pointerX || 0, pointerY = state.pointerY || 0;
+    const flex = state.flex || 0;
+    rig.position.set(state.x + pointerX * .055, state.y - pointerY * .035 - flex * .012, 0);
+    rig.rotation.set(state.rx + pointerY * .014 + flex * .006, state.ry + pointerX * .02, state.rz);
     lid.rotation.x = state.lid;
     const aspectDistance = Math.max(1, 1.35 / camera.aspect);
-    camera.position.set(state.cx, state.cy, state.cz * aspectDistance);
+    camera.position.set(state.cx + pointerX * .1, state.cy - pointerY * .06, state.cz * aspectDistance);
     target.set(state.tx, state.ty, 0); camera.lookAt(target); camera.updateMatrixWorld();
     lightDirection.value.copy(worldLight).applyAxisAngle(THREE.Object3D.DEFAULT_UP, state.highlight + state.lightSweep).transformDirection(camera.matrixWorldInverse);
     fillDirection.value.copy(worldFill).transformDirection(camera.matrixWorldInverse);
-    glass.color.setRGB(.008 + state.screenPower * .006, .008 + state.screenPower * .005, .007 + state.screenPower * .004);
-    boot.visible = !showScreen && state.screenPower > 0;
-    boot.material.opacity = state.screenPower;
+    const deckGlow = state.deckGlow || 0, screenGlow = state.screenGlow || 0, hingeGlow = state.hingeGlow || 0;
+    legends.material.opacity = .68 + deckGlow * .32;
+    keyMaterial.color.copy(keyBase).lerp(keyLit, deckGlow * .72);
+    trackMaterial.color.copy(trackBase).lerp(trackLit, deckGlow * .55);
+    led.material.opacity = .32 + Math.max(hingeGlow, state.latchGlow || 0) * .68;
+    led.scale.x = 1 + hingeGlow * .18 + (state.latchGlow || 0) * .1;
+    keyGlowPlane.material.opacity = deckGlow * .17;
+    trackRim.material.opacity = (state.trackGlow || 0) * .55;
+    logoGlowPlane.material.opacity = (state.logoGlow || 0) * .16;
+    webcam.material.opacity = .5 + screenGlow * .5;
+    webcamRing.material.opacity = .35 + (state.cameraGlow || 0) * .5;
+    webcamGlint.material.opacity = (state.cameraGlow || 0) * .85;
+    // One diagonal backlight wave: keys lift a hair as the wavefront
+    // passes, then settle. Recomputed only while the wave is moving.
+    const keyWave = state.keyWave || 0;
+    if (Math.abs(keyWave - lastKeyWave) > .0015) {
+      lastKeyWave = keyWave;
+      keyTransforms.forEach((key, index) => {
+        const phase = (key.x + 2.74) / 5.48 * .72 + (key.z + 1.23) / 1.4 * .28;
+        const lift = Math.max(0, 1 - Math.abs(keyWave * 1.24 - phase) / .16);
+        dummy.position.set(key.x, .173 + lift * lift * .014, key.z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(key.width, 1, .29);
+        dummy.updateMatrix();
+        keys.setMatrixAt(index, dummy.matrix);
+      });
+      dummy.scale.set(1, 1, 1);
+      keys.instanceMatrix.needsUpdate = true;
+    }
+    glass.color.setRGB(
+      .008 + state.screenPower * .006 + screenGlow * .012,
+      .008 + state.screenPower * .005 + screenGlow * .008,
+      .007 + state.screenPower * .004 + screenGlow * .006
+    );
+    boot.visible = state.screenPower > 0 && state.bootProgress < .995;
+    boot.material.opacity = state.screenPower * (.72 + screenGlow * .28) * (1 - state.bootProgress * .42);
     bootBar.visible = boot.visible && state.bootProgress > 0;
     bootBar.scale.x = state.bootProgress;
     bootBar.position.x = .33 * (state.bootProgress - 1);
     bootBar.material.opacity = state.screenPower * .88;
+    bootRing.visible = boot.visible;
+    bootRing.material.opacity = state.screenPower * .5 * (1 - state.bootProgress);
+    bootRing.rotation.z = -state.bootProgress * Math.PI * 1.5;
+    bootRing.scale.setScalar(.92 + state.bootProgress * .08);
     scene.updateMatrixWorld(true);
     if (!screenFocus) {
       projection.copy(pixelToViewport).multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse).multiply(lid.matrixWorld).multiply(pixelToScreen);
@@ -355,13 +474,13 @@ export function createLaptopScene(mount, screen, onFailure) {
   document.addEventListener('visibilitychange', suspendHiddenWater);
   resize();
   return {
-    update, resize,
+    update, resize, hitTest,
     dispose() {
       if (disposed) return; disposed = true;
       stopWater();
       document.removeEventListener('visibilitychange', suspendHiddenWater);
       renderer.domElement.removeEventListener('webglcontextlost', contextLost);
-      speakers.dispose(); collars.dispose(); vents.dispose(); owned.forEach(value => value.dispose());
+      speakers.dispose(); collars.dispose(); vents.dispose(); caps.dispose(); capRings.dispose(); mics.dispose(); keys.dispose(); owned.forEach(value => value.dispose());
       renderer.dispose(); renderer.domElement.remove();
     }
   };
