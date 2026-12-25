@@ -42,7 +42,12 @@ export function createLaptopMotion(closedLid, openLid) {
     // releasing before the hinge takes up the first half of travel and
     // the spring carries it home. A whisper of chassis flex sells the
     // torque transfer without bending the machine visibly.
-    .add(hardware, { latchGlow: [0, 1], duration: 260, ease: 'outCubic' }, 1620)
+    // Before the press, the latch LED breathes twice — the machine is
+    // asleep, not off — then wakes fully for the release.
+    .add(hardware, { latchGlow: [0, .38], duration: 420, ease: 'inOutSine' }, 380)
+    .add(hardware, { latchGlow: [.38, .06], duration: 420, ease: 'inOutSine' }, 800)
+    .add(hardware, { latchGlow: [.06, .42], duration: 400, ease: 'inOutSine' }, 1220)
+    .add(hardware, { latchGlow: [.42, 1], duration: 260, ease: 'outCubic' }, 1620)
     .add(hardware, { latchGlow: [1, .3], duration: 700, ease: 'inOutSine' }, 2050)
     .add(hardware, { lid: [closedLid, pressedLid], duration: 180, ease: 'inSine' }, 1840)
     .add(hardware, { lid: [pressedLid, takeup], duration: 480, ease: 'inOutSine' }, 2020)

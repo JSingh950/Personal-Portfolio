@@ -1,5 +1,5 @@
 import * as THREE from './assets/vendor/three.module.min.js';
-import { createLaptopWater } from './laptop-water.js?v=detail-pass-4';
+import { createLaptopWater } from './laptop-water.js?v=detail-pass-5';
 
 // An original, procedural model. All hardware shares one rig; only the lid hinges.
 export function createLaptopScene(mount, screen, onFailure) {
@@ -450,12 +450,13 @@ export function createLaptopScene(mount, screen, onFailure) {
     showModel = !screenFocus;
     playWater = animateWater;
     water.setFinale(state.finale || 0);
+    water.setOrbit(state.orbit || 0);
     if (playWater) {
       if (!waterFrame) waterFrame = requestAnimationFrame(driftWater);
     } else stopWater();
     const pointerX = state.pointerX || 0, pointerY = state.pointerY || 0;
     const flex = state.flex || 0;
-    rig.position.set(state.x + pointerX * .055, state.y - pointerY * .035 - flex * .012, 0);
+    rig.position.set(state.x + pointerX * .055, state.y - pointerY * .035 - flex * .012 + (state.float || 0), 0);
     rig.rotation.set(state.rx + pointerY * .014 + flex * .006, state.ry + pointerX * .02, state.rz);
     lid.rotation.x = state.lid;
     const aspectDistance = Math.max(1, 1.35 / camera.aspect);
@@ -472,7 +473,7 @@ export function createLaptopScene(mount, screen, onFailure) {
     keyGlowPlane.material.opacity = deckGlow * .17;
     screenSpill.material.opacity = screenGlow * .1;
     const shadowSpread = state.shadow || 0;
-    contactShadow.material.opacity = .52 - shadowSpread * .16;
+    contactShadow.material.opacity = .52 - shadowSpread * .16 - (state.float || 0) * 1.4;
     contactShadow.scale.set(1 + shadowSpread * .14, 1 + shadowSpread * .2, 1);
     contactShadow.position.x = state.x * .82;
     contactShadow.position.z = -.25 - shadowSpread * .3;

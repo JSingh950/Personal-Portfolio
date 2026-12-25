@@ -30,7 +30,7 @@
   const initial = { p:0, x:0, y:0, rx:.24, ry:-.34, rz:-.38, lid:1.53, cx:6.3, cy:8.8, cz:12.6, tx:0, ty:.15,
     highlight:-.1, grid:0, annotations:0, screenPower:0, bootProgress:0, lightSweep:0,
     deckGlow:0, screenGlow:0, hingeGlow:0, latchGlow:0, logoGlow:0, keyWave:0,
-    trackGlow:0, cameraGlow:0, flex:0, shadow:0, hover:0, finale:0, pointerX:0, pointerY:0 };
+    trackGlow:0, cameraGlow:0, flex:0, shadow:0, hover:0, finale:0, float:0, orbit:0, pointerX:0, pointerY:0 };
   const openLid = -.1;
   const reading = { x:0, y:0, rx:0, ry:0, rz:0, cx:.2, cy:4, cz:7.9, tx:0, ty:2.6,
     highlight:0, grid:.2 };
@@ -139,10 +139,17 @@
     screen.style.setProperty('--chapter-progress',
       staticMode ? 1 : clamp((p - starts[selected]) / chapterSpan));
     const finaleReveal = staticMode ? 0 : clamp((p - .925) / .055);
+    const arrivalReveal = staticMode ? 0
+      : clamp(p / .045) * (1 - clamp((p - .155) / .045));
+    state.float = staticMode ? 0 : Math.sin(p * 46) * .022 * clamp(1 - p / .3);
+    state.orbit = staticMode ? 0 : clamp(1 - Math.abs(p - .15) / .07);
     state.finale = staticMode ? 0 : clamp((p - .86) / .14);
     if (finaleReveal > .5) {
       chapterNumber.textContent = '— FINALE';
       caption.textContent = 'Curiosity\nin motion.';
+    } else if (!staticMode && p < .2) {
+      chapterNumber.textContent = '00 — ARRIVAL';
+      caption.textContent = 'A few open tabs.\nA much bigger picture.';
     } else {
       chapterNumber.textContent = `${String(selected + 1).padStart(2, '0')} — ${names[selected]}`;
       caption.textContent = captions[selected];
@@ -154,9 +161,10 @@
     const entrance = staticMode || manualTab !== null ? 1 : clamp((p - starts[selected]) / .034);
     annotation.style.opacity = Math.max(
       state.annotations * (.28 + entrance * .72) * (1 - chapterDip * .55),
-      finaleReveal * .92
+      finaleReveal * .92,
+      arrivalReveal * .9
     );
-    annotation.style.translate = `0 ${(1 - entrance) * 7}px`;
+    annotation.style.translate = `0 ${(1 - Math.max(entrance, arrivalReveal, finaleReveal)) * 7}px`;
     annotation.style.setProperty('--annotation-reveal', entrance);
     panels[selected].style.setProperty('--chapter-reveal', entrance);
     grid.style.opacity = state.grid;
@@ -274,8 +282,14 @@
       timeline.to(state, { p:1, duration:1, ease:'none' }, 0);
       timeline.addLabel('arrival', 0).addLabel('orbit', .1).addLabel('opening', .2).addLabel('about', .31)
         .addLabel('projects', .43).addLabel('experience', .55).addLabel('beyond', .67).addLabel('connect', .79).addLabel('finale', .86);
-      timeline.to(state, { cx:mobile ? 2 : 5.7, cy:mobile ? 6.1 : 8.1, ry:-.25,
-        highlight:.07, duration:.1 }, 0);
+      // Arrival arc: dip toward the machine and swing the highlight
+      // across the lid, then rise into the orbit's starting pose.
+      timeline.to(state, { cx:mobile ? 2.3 : 6.05, cy:mobile ? 6.3 : 7.55,
+        cz:mobile ? (phone ? 10.2 : 12.4) : 11.7, ry:-.43, rz:-.42,
+        highlight:.16, grid:.05, duration:.052, ease:'power2.out' }, 0);
+      timeline.to(state, { cx:mobile ? 2 : 5.7, cy:mobile ? 6.1 : 8.1,
+        cz:mobile ? (phone ? 9.5 : 12) : 12.6, ry:-.25, rz:-.38,
+        highlight:.07, grid:0, duration:.048, ease:'power2.inOut' }, .052);
       // Lower the camera toward the sidewall before the hinge begins to open.
       timeline.to(state, { y:mobile ? -.20 : .28, cx:mobile ? .6 : .45, cy:mobile ? 5 : 5.4,
         cz:mobile ? 10.2 : 11.2, ty:.35, rx:.13, ry:.04, rz:-.10,
@@ -398,8 +412,8 @@
   const readingView = new URLSearchParams(location.search).get('view') === 'static';
   if (readingView) fallback();
   else Promise.all([
-    import('./laptop-scene.js?v=detail-pass-4'),
-    import('./laptop-motion.js?v=detail-pass-4')
+    import('./laptop-scene.js?v=detail-pass-5'),
+    import('./laptop-motion.js?v=detail-pass-5')
   ]).then(([{ createLaptopScene }, { createLaptopMotion }]) => {
     if (disposed) return;
     scene = createLaptopScene(canvas, screen, fallback);

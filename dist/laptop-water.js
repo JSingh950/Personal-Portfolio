@@ -7,6 +7,7 @@ export function createLaptopWater(own) {
     phase: { value: 0 },
     impulse: { value: 0 },
     finale: { value: 0 },
+    orbit: { value: 0 },
     reveal: { value: 0 },
     deep: { value: new THREE.Color('#122022') },
     silver: { value: new THREE.Color('#677879') },
@@ -28,6 +29,7 @@ export function createLaptopWater(own) {
       uniform float phase;
       uniform float impulse;
       uniform float finale;
+      uniform float orbit;
       uniform float reveal;
       uniform vec3 deep;
       uniform vec3 silver;
@@ -81,7 +83,7 @@ export function createLaptopWater(own) {
         vec3 color = mix(deep, reflection, .29 + glint * .71);
         color = mix(color, vec3(.92, .88, .84), foam * .38);
         float shade = .10 + ribbon * .24 + glint * .52 + ring * .18 + pulse * .34
-                    + foam * .3 + sparkle * .34 + streak * (.1 + finale * .3);
+                    + foam * (.3 + orbit * .35) + sparkle * .34 + streak * (.1 + finale * .3) + ring * orbit * .22;
         gl_FragColor = vec4(color, reveal * reach * shade);
         #include <colorspace_fragment>
       }
@@ -109,6 +111,9 @@ export function createLaptopWater(own) {
       camera.position.set(.45 + f * .35, 5.4 + f * 1.15, baseDistance * (1 + f * .16));
       camera.lookAt(0, .35 + f * .3, 0);
       renderer.render(scene, camera);
+    },
+    setOrbit(value) {
+      uniforms.orbit.value = value;
     },
     setFinale(value) {
       uniforms.finale.value = value;
