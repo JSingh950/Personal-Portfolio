@@ -99,6 +99,45 @@
       let index = 0; starts.forEach((value, i) => { if (p >= value) index = i; });
       if (index !== selected) selectTab(index);
     }
+    // Chapter crossfade: for a short scroll window around each chapter
+    // threshold both panels render, the outgoing sliding left and
+    // fading as the incoming arrives from the right. The formula is a
+    // pure function of scroll progress, so reversing plays it backwards
+    // exactly. Manual tab jumps skip it and use panel-enter instead.
+    let chapterDip = 0;
+    if (!staticMode && manualTab === null && p >= starts[0]) {
+      for (let i = 1; i < starts.length; i++) {
+        const t = (p - (starts[i] - .014)) / .028;
+        if (t > 0 && t < 1) {
+          const eased = t * t * (3 - 2 * t);
+          const outgoing = panels[i - 1], incoming = panels[i];
+          outgoing.hidden = false; incoming.hidden = false;
+          outgoing.style.opacity = Math.max(0, 1 - eased * 1.18);
+          outgoing.style.translate = `${-16 * eased}px 0`;
+          outgoing.style.zIndex = 1;
+          if (!outgoing.contains(document.activeElement)) {
+            outgoing.inert = true;
+            outgoing.setAttribute('aria-hidden', 'true');
+          }
+          incoming.style.opacity = Math.max(0, (eased - .14) / .86);
+          incoming.style.translate = `${16 * (1 - eased)}px 0`;
+          incoming.style.zIndex = 2;
+          chapterDip = Math.sin(t * Math.PI);
+          break;
+        }
+      }
+    }
+    if (!chapterDip) panels.forEach((panel, i) => {
+      if (panel.style.opacity || panel.hasAttribute('aria-hidden')) {
+        panel.style.opacity = ''; panel.style.translate = ''; panel.style.zIndex = '';
+        panel.inert = false; panel.removeAttribute('aria-hidden');
+        panel.hidden = i !== selected;
+      }
+    });
+    screen.style.setProperty('--chapter-dip', chapterDip);
+    const chapterSpan = (starts[selected + 1] ?? .86) - starts[selected];
+    screen.style.setProperty('--chapter-progress',
+      staticMode ? 1 : clamp((p - starts[selected]) / chapterSpan));
     const finaleReveal = staticMode ? 0 : clamp((p - .925) / .055);
     state.finale = staticMode ? 0 : clamp((p - .86) / .14);
     if (finaleReveal > .5) {
@@ -114,7 +153,7 @@
     // Entrance state is derived from scroll, so reversing restores it exactly.
     const entrance = staticMode || manualTab !== null ? 1 : clamp((p - starts[selected]) / .034);
     annotation.style.opacity = Math.max(
-      state.annotations * (.28 + entrance * .72),
+      state.annotations * (.28 + entrance * .72) * (1 - chapterDip * .55),
       finaleReveal * .92
     );
     annotation.style.translate = `0 ${(1 - entrance) * 7}px`;
@@ -246,10 +285,25 @@
         highlight:.32, duration:.033 }, .167);
       timeline.to(state, { ...reading, cz:mobile ? 10 : reading.cz, duration:.11 }, .2);
       timeline.to(state, { annotations:1, duration:.035 }, .285);
-      timeline.to(state, { cx:-.4, cy:3.85, cz:7.65, ry:.035, highlight:-.25, grid:.5, duration:.035 }, .395);
-      timeline.to(state, { cx:.42, cy:4.12, cz:7.85, ry:-.03, highlight:.22, grid:.32, duration:.035 }, .515);
-      timeline.to(state, { cx:-.25, cy:3.8, cz:7.8, ry:.025, highlight:-.12, grid:.1, duration:.035 }, .635);
-      timeline.to(state, { cx:0, cy:4, cz:8, ry:0, rz:0, highlight:.08, grid:.2, duration:.035 }, .755);
+      // Each chapter change is a small camera arc: swing past the new
+      // pose with a highlight sweep, then settle back to a stable
+      // reading frame. Projects pushes in closest; Beyond opens widest.
+      const chapterArc = (at, swing, pose) => {
+        timeline.to(state, { ...swing, duration:.022, ease:'power2.out' }, at);
+        timeline.to(state, { ...pose, duration:.03, ease:'power2.inOut' }, at + .022);
+      };
+      chapterArc(.408,
+        { cx:-.62, cy:3.72, cz:7.42, ry:.055, highlight:-.42, grid:.58 },
+        { cx:-.4, cy:3.85, cz:7.65, ry:.035, highlight:-.25, grid:.5 });
+      chapterArc(.528,
+        { cx:.64, cy:4.28, cz:8.05, ry:-.05, highlight:.4, grid:.24 },
+        { cx:.42, cy:4.12, cz:7.85, ry:-.03, highlight:.22, grid:.32 });
+      chapterArc(.648,
+        { cx:-.48, cy:3.66, cz:8.3, ry:.045, highlight:-.3, grid:.06 },
+        { cx:-.25, cy:3.8, cz:8.05, ry:.025, highlight:-.12, grid:.1 });
+      chapterArc(.768,
+        { cx:.3, cy:4.22, cz:8.25, ry:-.035, highlight:.26, grid:.14 },
+        { cx:0, cy:4, cz:8, ry:0, rz:0, highlight:.08, grid:.2 });
       if (!mobile) {
         // Two-stage pullback: rise and widen first, then settle into
         // the closing pose so the move lands instead of just stopping.
@@ -344,8 +398,8 @@
   const readingView = new URLSearchParams(location.search).get('view') === 'static';
   if (readingView) fallback();
   else Promise.all([
-    import('./laptop-scene.js?v=detail-pass-3'),
-    import('./laptop-motion.js?v=detail-pass-3')
+    import('./laptop-scene.js?v=detail-pass-4'),
+    import('./laptop-motion.js?v=detail-pass-4')
   ]).then(([{ createLaptopScene }, { createLaptopMotion }]) => {
     if (disposed) return;
     scene = createLaptopScene(canvas, screen, fallback);

@@ -1,5 +1,5 @@
 import * as THREE from './assets/vendor/three.module.min.js';
-import { createLaptopWater } from './laptop-water.js?v=detail-pass-3';
+import { createLaptopWater } from './laptop-water.js?v=detail-pass-4';
 
 // An original, procedural model. All hardware shares one rig; only the lid hinges.
 export function createLaptopScene(mount, screen, onFailure) {

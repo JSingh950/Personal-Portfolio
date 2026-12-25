@@ -564,3 +564,29 @@ dialog[open] #dialog-content > *:nth-child(6) { animation-delay: .175s; }
   background: rgb(46 40 36 / .88);
   translate: -50% -2px;
 }
+
+/* Iteration 4: chapter transitions. */
+.screen-ui { --chapter-dip: 0; --chapter-progress: 0; }
+.screen-ui {
+  filter:
+    brightness(calc(.9 + var(--screen-power) * .1 - var(--chapter-dip) * .045))
+    saturate(calc(.92 + var(--screen-power) * .08));
+}
+.os-tabs { position: relative; }
+.os-tabs::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  height: 2px;
+  width: 100%;
+  background: linear-gradient(90deg, rgb(255 197 166 / .15), var(--accent));
+  transform: scaleX(var(--chapter-progress));
+  transform-origin: left center;
+  opacity: .8;
+  pointer-events: none;
+}
+.enhanced .os-panel { will-change: opacity, translate; }
+@media (prefers-reduced-motion: reduce) {
+  .screen-ui { filter: none; }
+}
