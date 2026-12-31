@@ -6,6 +6,8 @@ An original, buildless Three.js portfolio. A closed laptop opens as visitors scr
 
 Run `python3 -m http.server 4173 --bind 127.0.0.1 --directory dist`, then open `http://127.0.0.1:4173/`.
 
+Live site: https://jsingh950.github.io/Personal-Portfolio/ (the root `index.html` forwards to `dist/`).
+
 No dependency install or build step is required. Runtime libraries, fonts, portrait, and resume are served locally. Preserve the existing project ID in `.openai/hosting.json`.
 
 Checks:
@@ -48,7 +50,7 @@ Prepared from the supplied resume, Jeeyan’s LinkedIn profile and project posts
 - https://github.com/JSingh950/CampusShield
 - https://github.com/JSingh950/StockMarketAI
 
-Employment dates, founder title, and quantitative outcomes are based on the resume. NeuroSim Pro and the memory assistant are explicitly team hackathon prototypes, based on Jeeyan’s April 2026 posts. No clinical validation, investment returns, official NJIT endorsement, or third-party testimonials are claimed. Current roles should be reviewed when updating the site.
+Employment dates, founding member title, and quantitative outcomes are based on the resume. NeuroSim Pro and the memory assistant are explicitly team hackathon prototypes, based on Jeeyan’s April 2026 posts. No clinical validation, investment returns, official NJIT endorsement, or third-party testimonials are claimed. Current roles should be reviewed when updating the site.
 
 The portrait is Jeeyan’s LinkedIn profile photo. Project illustrations and laptop geometry are original. Anime.js and the supplied reference screenshots informed the cinematic scroll language, matte charcoal rendering, peach edge highlights, technical detail, and pacing. Its model, artwork, branding, and source code were not copied. Previous CSS laptop and conventional portfolio layouts have been replaced; old standalone styling/scene files remain unreferenced and are not requested at runtime.
 
