@@ -35,7 +35,7 @@ No automatic camera drift, wheel interception, scroll snapping, or perpetual ren
 
 ## Accessibility and fallback
 
-The five tabs support click, ArrowLeft/ArrowRight, Home, and End. Inactive panels are hidden, and the screen becomes interactive when the laptop is open. Direct section anchors select their tab. Native project dialogs trap focus, support Escape, and return focus to the originating button. Long content scrolls inside the screen with normal scroll chaining.
+The five tabs support click, ArrowLeft/ArrowRight, Home, and End. Inactive panels are hidden, and the screen becomes interactive when the laptop is open. Direct section anchors select their tab. Native project dialogs trap focus, support Escape, and return focus to the originating button. Long content scrolls inside the screen with normal scroll chaining; do not set `overscroll-behavior: contain` on `.os-panel`, because it stops the page scrolling while the pointer is over the display.
 
 The manual static-view toggle and `prefers-reduced-motion` show an open laptop without scroll choreography. WebGL initialization failure or context loss uses a static HTML reading view. The same fallback is directly available at `?view=static`. Without JavaScript, all five semantic content panels remain in the document. The portrait, resume, and profile links remain ordinary local or external links.
 

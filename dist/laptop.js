@@ -13,9 +13,7 @@
   });
   const ids = ['about', 'work', 'experience', 'beyond', 'contact'];
   const starts = [.31, .43, .55, .67, .79];
-  const names = ['ABOUT', 'PROJECTS', 'EXPERIENCE', 'BEYOND CODE', 'CONNECT'];
-  const captions = ['Technical by training.\nHuman at the core.', 'Ideas become useful\nwhen you build them.', 'Different rooms.\nA wider perspective.', 'People make the\nwork meaningful.', 'Good things start\nwith a conversation.'];
-  const caption = document.querySelector('#chapter-caption'), chapterNumber = document.querySelector('#chapter-number');
+  const caption = document.querySelector('#chapter-caption');
   const count = document.querySelector('#os-page-count');
   const aboutLink = document.querySelector('.site-header a[href="#about"]');
   const annotation = document.querySelector('.chapter-annotation');
@@ -32,9 +30,9 @@
     deckGlow:0, screenGlow:0, hingeGlow:0, latchGlow:0, logoGlow:0, keyWave:0,
     trackGlow:0, cameraGlow:0, flex:0, shadow:0, hover:0, finale:0, float:0, orbit:0, pointerX:0, pointerY:0 };
   const openLid = -.1;
-  const reading = { x:0, y:0, rx:0, ry:0, rz:0, cx:.2, cy:4, cz:7.9, tx:0, ty:2.6,
+  const reading = { x:0, y:0, rx:0, ry:0, rz:0, cx:.2, cy:3.9, cz:6.85, tx:0, ty:2.68,
     highlight:0, grid:.2 };
-  const finale = { ...reading, cx:.5, cy:5.5, cz:12, ty:1.6, ry:-.1, rz:-.025, highlight:.18, grid:0, annotations:0 };
+  const finale = { ...reading, cx:.5, cy:5.1, cz:10.4, ty:1.95, ry:-.1, rz:-.025, highlight:.18, grid:0, annotations:0 };
   const state = { ...initial };
   const clamp = v => Math.max(0, Math.min(1, v));
   const listeners = [];
@@ -50,7 +48,7 @@
       tab.setAttribute('aria-selected', String(i === index)); tab.tabIndex = i === index ? 0 : -1;
       panels[i].hidden = i !== index;
     });
-    count.textContent = `${String(index + 1).padStart(2, '0')} / 05`;
+    count.textContent = `${index + 1} of 5`;
     story.dataset.chapter = ids[index];
     if (animate) {
       panels[index].classList.remove('panel-enter');
@@ -140,32 +138,21 @@
       staticMode ? 1 : clamp((p - starts[selected]) / chapterSpan));
     const finaleReveal = staticMode ? 0 : clamp((p - .925) / .055);
     const arrivalReveal = staticMode ? 0
-      : clamp(p / .045) * (1 - clamp((p - .155) / .045));
+      : 1 - clamp((p - .11) / .05);
     state.float = staticMode ? 0 : Math.sin(p * 46) * .022 * clamp(1 - p / .3);
     state.orbit = staticMode ? 0 : clamp(1 - Math.abs(p - .15) / .07);
     state.finale = staticMode ? 0 : clamp((p - .86) / .14);
-    if (finaleReveal > .5) {
-      chapterNumber.textContent = '— FINALE';
-      caption.textContent = 'Curiosity\nin motion.';
-    } else if (!staticMode && p < .2) {
-      chapterNumber.textContent = '00 — ARRIVAL';
-      caption.textContent = 'A few open tabs.\nA much bigger picture.';
-    } else {
-      chapterNumber.textContent = `${String(selected + 1).padStart(2, '0')} — ${names[selected]}`;
-      caption.textContent = captions[selected];
-    }
+    caption.textContent = p > .5 ? 'Thanks for\nscrolling this far.' : 'I build AI agents\nthat run locally.';
     if (!staticMode && p > .905 && !wasFinale) { wasFinale = true; scene?.pulseWater?.(); }
     if (p < .85) wasFinale = false;
     caption.style.whiteSpace = 'pre-line';
     // Entrance state is derived from scroll, so reversing restores it exactly.
     const entrance = staticMode || manualTab !== null ? 1 : clamp((p - starts[selected]) / .034);
     annotation.style.opacity = Math.max(
-      state.annotations * (.28 + entrance * .72) * (1 - chapterDip * .55),
-      finaleReveal * .92,
-      arrivalReveal * .9
+      finaleReveal,
+      arrivalReveal
     );
-    annotation.style.translate = `0 ${(1 - Math.max(entrance, arrivalReveal, finaleReveal)) * 7}px`;
-    annotation.style.setProperty('--annotation-reveal', entrance);
+    annotation.style.translate = `0 ${(1 - Math.max(arrivalReveal, finaleReveal)) * 7}px`;
     panels[selected].style.setProperty('--chapter-reveal', entrance);
     grid.style.opacity = state.grid;
     story.dataset.progress = p.toFixed(3);
@@ -174,7 +161,7 @@
     openHint.hidden = !canOpen;
     openHint.disabled = opening;
     openHint.classList.toggle('is-opening', opening);
-    openHint.lastChild.textContent = opening ? 'Opening…' : 'Click the laptop to open';
+    openHint.lastChild.textContent = opening ? 'Opening…' : 'Open the laptop';
     story.classList.toggle('laptop-opening', opening);
     if (!canOpen) story.classList.remove('laptop-hover');
     if (scene) scene.update(state, ready, focused, !staticMode);
@@ -307,21 +294,21 @@
         timeline.to(state, { ...pose, duration:.03, ease:'power2.inOut' }, at + .022);
       };
       chapterArc(.408,
-        { cx:-.62, cy:3.72, cz:7.42, ry:.055, highlight:-.42, grid:.58 },
-        { cx:-.4, cy:3.85, cz:7.65, ry:.035, highlight:-.25, grid:.5 });
+        { cx:-.62, cy:3.72, cz:6.4, ry:.055, highlight:-.42, grid:.58 },
+        { cx:-.4, cy:3.85, cz:6.6, ry:.035, highlight:-.25, grid:.5 });
       chapterArc(.528,
-        { cx:.64, cy:4.28, cz:8.05, ry:-.05, highlight:.4, grid:.24 },
-        { cx:.42, cy:4.12, cz:7.85, ry:-.03, highlight:.22, grid:.32 });
+        { cx:.64, cy:4.28, cz:7, ry:-.05, highlight:.4, grid:.24 },
+        { cx:.42, cy:4.12, cz:6.8, ry:-.03, highlight:.22, grid:.32 });
       chapterArc(.648,
-        { cx:-.48, cy:3.66, cz:8.3, ry:.045, highlight:-.3, grid:.06 },
-        { cx:-.25, cy:3.8, cz:8.05, ry:.025, highlight:-.12, grid:.1 });
+        { cx:-.48, cy:3.66, cz:7.15, ry:.045, highlight:-.3, grid:.06 },
+        { cx:-.25, cy:3.8, cz:6.95, ry:.025, highlight:-.12, grid:.1 });
       chapterArc(.768,
-        { cx:.3, cy:4.22, cz:8.25, ry:-.035, highlight:.26, grid:.14 },
-        { cx:0, cy:4, cz:8, ry:0, rz:0, highlight:.08, grid:.2 });
+        { cx:.3, cy:4.22, cz:7.1, ry:-.035, highlight:.26, grid:.14 },
+        { cx:0, cy:4, cz:6.9, ry:0, rz:0, highlight:.08, grid:.2 });
       if (!mobile) {
         // Two-stage pullback: rise and widen first, then settle into
         // the closing pose so the move lands instead of just stopping.
-        timeline.to(state, { cx:1.15, cy:6.4, cz:13.1, ty:1.35, ry:-.17, rz:-.045,
+        timeline.to(state, { cx:1.15, cy:6.4, cz:11.4, ty:1.35, ry:-.17, rz:-.045,
           highlight:.3, grid:0, annotations:0, duration:.075, ease:'power2.out' }, .86);
         timeline.to(state, { ...finale, duration:.065, ease:'power2.inOut' }, .935);
       } else {
@@ -412,8 +399,8 @@
   const readingView = new URLSearchParams(location.search).get('view') === 'static';
   if (readingView) fallback();
   else Promise.all([
-    import('./laptop-scene.js?v=detail-pass-5'),
-    import('./laptop-motion.js?v=detail-pass-5')
+    import('./laptop-scene.js?v=polish-6'),
+    import('./laptop-motion.js?v=polish-6')
   ]).then(([{ createLaptopScene }, { createLaptopMotion }]) => {
     if (disposed) return;
     scene = createLaptopScene(canvas, screen, fallback);

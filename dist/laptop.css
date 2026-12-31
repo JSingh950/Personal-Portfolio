@@ -427,7 +427,6 @@ dialog[open] #dialog-content > *:nth-child(6) { animation-delay: .175s; }
 .os-footer { position: relative; z-index: 1; }
 .os-panel {
   scroll-padding-top: 18px;
-  overscroll-behavior: contain;
   text-rendering: optimizeLegibility;
   font-kerning: normal;
 }
@@ -604,4 +603,91 @@ dialog[open] #dialog-content > *:nth-child(6) { animation-delay: .175s; }
 @media (prefers-reduced-motion: reduce) {
   .enhanced .site-header { animation: none; }
   .enhanced .laptop-open-hint { animation-delay: 0s; }
+}
+
+/* Editorial pass: one readable type floor, sentence case, warm neutrals. */
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.wordmark { font-size: 15px; font-weight: 500; letter-spacing: 0; }
+.wordmark small { font-size: 12px; font-weight: 400; letter-spacing: 0; margin-top: 4px; }
+.wordmark:hover .brand-symbol i,
+.wordmark:focus-visible .brand-symbol i { transform: translateY(-2px); }
+.wordmark .brand-symbol i { transition-timing-function: cubic-bezier(.22, 1, .36, 1); }
+.wordmark small { transition: opacity .3s ease; }
+/* The open display introduces Jeeyan, so the tagline yields to the lid. */
+.laptop-story:is([data-phase="opening"], [data-phase="chapters"], [data-phase="finale"]) .wordmark small { opacity: 0; }
+.site-header nav { font-size: 14px; }
+.enhanced .chapter-annotation { max-width: 240px; top: 42%; }
+.chapter-annotation p { margin: 0; font-size: 20px; line-height: 1.4; color: var(--ink); white-space: pre-line; }
+.annotation-rule { transform: none; margin-top: 20px; }
+.laptop-open-hint { font-size: 14px; letter-spacing: 0; padding: 12px 20px; }
+.laptop-open-hint span { animation: none; box-shadow: none; }
+
+.os-toolbar, .os-status, .os-footer { font-size: 12px; letter-spacing: 0; }
+.os-footer { height: 32px; }
+.os-tabs button::before, .os-tabs::after { display: none; }
+.os-panel p { font-size: 18px; }
+.os-tags span { font-size: 13px; padding: 6px 10px; }
+.os-link, .os-socials, .copy-email { font-size: 14px; }
+.os-socials > span, #experience .os-timeline small { font-size: 13px; }
+.os-timeline summary > span { font-size: 13px; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.featured-copy strong { font-weight: 500; }
+.panel-heading .os-link { margin-bottom: 4px; }
+#experience .os-timeline summary { padding: 12px 0; }
+#beyond h2 { margin-bottom: 16px; }
+.os-people h3 { margin: 0 0 8px; font-size: 20px; line-height: 1.25; letter-spacing: -.015em; color: var(--accent); }
+#beyond .os-people { margin-top: 28px; }
+#beyond .os-people p { font-size: 15px; }
+
+/* The studio backdrop multiplies into a warm field, so the portrait sits in
+   the room instead of glowing as a white square. */
+.profile-portrait { padding: 0; border-radius: 6px; background: #c9ab97; }
+.profile-portrait img { mix-blend-mode: multiply; filter: saturate(.9); }
+.profile-portrait:hover img { filter: saturate(1); transform: none; }
+
+.dialog-top, .dialog-role, .cap-tags { font-size: 13px; letter-spacing: 0; text-transform: none; }
+.dialog-close { font-size: 14px; }
+#dialog-content p, #dialog-content li { font-size: 15px; }
+#dialog-content .dialog-subtitle { font-size: 19px; }
+#dialog-content .dialog-note { font-size: 13px !important; }
+.dialog-links { font-size: 14px; }
+
+@media (max-width: 1100px) {
+  .enhanced .chapter-annotation { display: block !important; left: var(--pad); top: 110px; }
+  .annotation-rule { display: none; }
+}
+@media (max-width: 900px) {
+  .wordmark { font-size: 14px; }
+  .enhanced.screen-focus .screen-ui, .fallback-view .screen-ui { box-shadow: 0 0 0 4px #1b1a19; }
+  .panel-heading .os-link { font-size: 14px; }
+  .os-panel#work .panel-heading h2 { margin-bottom: 0; }
+  .screen-focus .chapter-annotation { visibility: hidden; }
+}
+@media (max-width: 700px) {
+  :root { --pad: 20px; }
+  .site-header { height: 68px; }
+  .site-header .wordmark > span:last-child { display: none; }
+  .site-header nav { flex-wrap: nowrap; gap: 20px; }
+  .enhanced .chapter-annotation { top: 96px; }
+  .chapter-annotation p { font-size: 24px; line-height: 1.25; }
+  .enhanced.screen-focus .screen-layer { inset: 72px 12px 16px; }
+  .enhanced.screen-focus .screen-ui { width: calc(100vw - 24px); height: calc(100svh - 88px); }
+  .os-toolbar, .os-footer { display: none; }
+  .os-tabs { min-height: 48px; flex-wrap: nowrap; gap: 0; padding: 4px; }
+  .os-tabs button { min-height: 40px; padding: 0 4px; font-size: 13px; }
+  .os-panel, .os-panel#work { padding: 24px 20px; }
+  .os-panel p { font-size: 17px; }
+  .os-about .secondary-copy, .os-panel .beyond-intro { font-size: 15px; }
+  .os-timeline details > p, #beyond .os-people p { font-size: 15px; }
+  .os-timeline summary strong { font-size: 17px; }
+  .work-heading { display: flex; }
+  .os-about { display: flex; flex-direction: column; gap: 24px; }
+  .profile-portrait { float: none; width: 144px; margin: 0; order: -1; }
+  .featured-project { padding: 16px; }
+  .os-tags span, .os-link, .os-socials { font-size: 14px; }
+}
+@media (min-width: 901px) {
+  .fallback-view .screen-ui { box-shadow: 0 0 0 8px #1b1a19, 0 18px 70px #0006; }
+}
+@media (max-width: 380px) {
+  .os-tabs button { font-size: 12px; }
 }
