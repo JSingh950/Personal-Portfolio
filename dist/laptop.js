@@ -399,8 +399,8 @@
   const readingView = new URLSearchParams(location.search).get('view') === 'static';
   if (readingView) fallback();
   else Promise.all([
-    import('./laptop-scene.js?v=polish-6'),
-    import('./laptop-motion.js?v=polish-6')
+    import('./laptop-scene.js?v=polish-7'),
+    import('./laptop-motion.js?v=polish-7')
   ]).then(([{ createLaptopScene }, { createLaptopMotion }]) => {
     if (disposed) return;
     scene = createLaptopScene(canvas, screen, fallback);

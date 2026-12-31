@@ -11,7 +11,7 @@
 
   const projects = {
     affinity: {
-      title: 'Affinity (AI / GAIA)', role: 'Founder & Core AI Engineer · March 2026–present',
+      title: 'Affinity (AI / GAIA)', role: 'Founding Member & Core AI Engineer · March 2026–present',
       subtitle: 'Agentic AI, with local deployment at its core.',
       why: 'Professional services teams need useful AI workflows without making the cloud a requirement. Affinity explores how autonomous agents can reason, plan, and act within a locally hosted platform.',
       build: ['Owned the full stack, from infrastructure through the user interface.', 'Engineered LLM reasoning and goal-directed, multi-step workflows.', 'Designed the platform around local hosting and zero cloud dependency.'],
